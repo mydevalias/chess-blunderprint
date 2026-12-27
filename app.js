@@ -141,6 +141,7 @@ const Log = {
     log.appendChild(li);
     while (log.children.length > 400) log.removeChild(log.firstChild);
     log.scrollTop = log.scrollHeight;
+    $('logLast').textContent = text.trim();
   },
   info(t) { this.write(t); },
   good(t) { this.write(t, 'good'); },
@@ -1090,7 +1091,7 @@ async function renderDashboard() {
       return `<button class="chip ex" data-ex="${state.leakExamples.length - 1}"><span class="tag ${m.severity.toLowerCase()}">${m.moveNo}${m.color === 'w' ? '.' : '…'} ${escapeHtml(m.san)}</span> −${m.drop.toFixed(0)}%</button>`;
     }).join('');
     return `<article class="leak">
-      <div class="leak-rank">${i + 1}</div>
+      <div class="leak-rank">${i + 1}.</div>
       <div class="leak-body">
         <div class="leak-title">${escapeHtml(l.def.label)} <span class="leak-kind">${l.kind === 'pattern' ? 'on the board' : 'when it happens'}</span></div>
         <div class="leak-stats">Happened <b>${l.count} ${l.count === 1 ? 'time' : 'times'}</b> in ${l.games.size} of your ${plural(records.length, 'game')}, each time costing about ${(l.cost / l.count).toFixed(0)}% of your winning chances.</div>
@@ -1202,7 +1203,7 @@ function renderCoach(ins, records) {
   const todo = ins.leaks.slice(0, 3).map((l) => `<li><b>${escapeHtml(l.def.label)}</b>: ${plural(l.count, 'time')} in ${l.games.size} ${l.games.size === 1 ? 'game' : 'games'}. ${escapeHtml(l.def.fix)}</li>`);
 
   el.innerHTML = `
-    <div class="coach-head"><span class="coach-icon">♟</span><div><h3>Coach summary</h3><p class="coach-headline">${headline}</p></div></div>
+    <p class="coach-headline">${headline}</p>
     ${facts.length ? `<ul class="coach-facts">${facts.map((f) => '<li>' + f + '</li>').join('')}</ul>` : ''}
     ${todo.length ? `<div class="coach-todo"><h4>What to work on</h4><ol>${todo.join('')}</ol></div>` : ''}`;
 }
@@ -1276,6 +1277,7 @@ function renderTable() {
 
 async function refreshLibrary() {
   const all = (await Store.all()).sort((a, b) => (b.meta.endTime || 0) - (a.meta.endTime || 0));
+  $('libSection').classList.toggle('hidden', all.length === 0);
   $('libCount').textContent = all.length + ' game' + (all.length === 1 ? '' : 's') + ' · ' + Store.mode;
   $('libTable').querySelector('tbody').innerHTML = all.length ? all.map((r) => {
     const m = r.meta;
@@ -1289,7 +1291,7 @@ async function refreshLibrary() {
       <td class="num">${r.accuracy != null ? r.accuracy.toFixed(1) + '%' : '–'}</td>
       <td class="num">${r.mistakes.length}</td>
       <td class="opening" title="${escapeHtml(m.opening)}">${escapeHtml(m.opening)}</td>
-      <td class="row-actions"><button class="btn small primary" data-act="review">Review</button><button class="btn small" data-act="stats">Stats</button>${/^https?:/.test(m.url) ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener" title="Open on Chess.com">↗</a>` : ''}</td>
+      <td class="row-actions"><button class="btn small" data-act="review">Review</button><button class="btn small" data-act="stats">Stats</button>${/^https?:/.test(m.url) ? `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener" title="Open on Chess.com">↗</a>` : ''}</td>
     </tr>`;
   }).join('') : '<tr><td colspan="9" class="hint">Nothing stored yet.</td></tr>';
 }

@@ -5,33 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Blunderprint — find your most common chess mistakes</title>
   <meta name="description" content="Analyze your recent Chess.com games with Stockfish in the browser and find the mistakes you keep making.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
     <div class="top-inner">
       <div class="brand">
-        <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
-          <rect width="48" height="48" rx="12" fill="url(#lg)"/>
-          <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6aa6ff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
-          <text x="24" y="35" text-anchor="middle" font-size="30" fill="#fff">♞&#xFE0E;</text>
-        </svg>
+        <span class="logo" aria-hidden="true">♞</span>
         <div>
           <h1>Blunderprint</h1>
           <p class="tagline">The mistakes you keep making, found by Stockfish in your browser.</p>
         </div>
       </div>
       <nav class="top-links">
-        <a href="#howto">How it works</a>
         <a href="https://github.com/mydevalias/chess-blunderprint" target="_blank" rel="noopener">GitHub ↗</a>
       </nav>
     </div>
   </header>
 
   <main>
+    <p id="howto" class="intro">Enter your Chess.com username. Stockfish checks every move you played, in your browser, then shows the mistakes you keep repeating, with positions to practice. Nothing is uploaded.</p>
     <!-- ============ Controls ============ -->
     <section class="panel controls">
       <div class="tabs" role="tablist">
@@ -97,7 +90,6 @@
         <button id="startBtn" class="btn primary">Start analysis</button>
         <button id="pauseBtn" class="btn" disabled>Pause</button>
         <button id="stopBtn" class="btn" disabled>Stop</button>
-        <button id="clearBtn" class="btn danger-outline">Clear cache</button>
       </div>
 
       <div id="error" class="error hidden" role="alert"></div>
@@ -111,19 +103,13 @@
         <div id="progressSub" class="progress-sub"></div>
       </div>
 
-      <details id="logBox" class="log-box" open>
-        <summary>Activity log <span id="engineStatus" class="pill">engine idle</span></summary>
+      <details id="logBox" class="log-box">
+        <summary><span>Log</span><span id="logLast"></span><span id="engineStatus" class="pill"></span></summary>
         <ol id="log" class="log"></ol>
       </details>
     </section>
 
     <!-- ============ Empty state ============ -->
-    <section id="howto" class="howto">
-      <div class="step"><span class="step-n">1</span><h3>Fetch</h3><p>Your latest games come from the public Chess.com API, newest month first.</p></div>
-      <div class="step"><span class="step-n">2</span><h3>Evaluate</h3><p>Stockfish scores the position before and after every one of your moves, here in your browser. A move that costs 10%+ of your win chance is flagged.</p></div>
-      <div class="step"><span class="step-n">3</span><h3>Diagnose</h3><p>Each mistake gets a pattern (fork allowed, threat ignored, greedy capture, missed tactic…) and a situation (time trouble, playing too fast, letting up when winning…).</p></div>
-      <div class="step"><span class="step-n">4</span><h3>Review</h3><p>Your biggest leaks are ranked by how much win chance they cost you. Step through any game move by move, Chess.com-style.</p></div>
-    </section>
 
     <!-- ============ Dashboard ============ -->
     <section id="dashboard" class="hidden">
@@ -224,10 +210,10 @@
     </section>
 
     <!-- ============ Stored library ============ -->
-    <section class="panel">
+    <section id="libSection" class="panel">
       <div class="table-head">
         <h3>Games stored in this browser</h3>
-        <span id="libCount" class="hint"></span>
+        <span class="lib-right"><span id="libCount" class="hint"></span> <button id="clearBtn" class="btn small danger-outline">Clear cache</button></span>
       </div>
       <p class="hint">Analyzed games are saved on this device and are never evaluated twice. Review opens the move-by-move game review. Stats shows the dashboard for that game alone.</p>
       <div class="table-scroll">
