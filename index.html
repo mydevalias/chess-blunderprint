@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blunderprint — find your most common chess mistakes</title>
+  <meta name="description" content="Analyze your recent Chess.com games with Stockfish in the browser and find the mistakes you keep making.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="url(#lg)"/>
+          <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6aa6ff"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+          <text x="24" y="35" text-anchor="middle" font-size="30" fill="#fff">♞&#xFE0E;</text>
+        </svg>
+        <div>
+          <h1>Blunderprint</h1>
+          <p class="tagline">The mistakes you keep making, found by Stockfish in your browser.</p>
+        </div>
+      </div>
+      <nav class="top-links">
+        <a href="#howto">How it works</a>
+        <a href="https://github.com/mydevalias/chess-blunderprint" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ Controls ============ -->
+    <section class="panel controls">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="recent" role="tab">Recent games</button>
+        <button class="tab" data-tab="single" role="tab">Single game</button>
+      </div>
+
+      <div class="field-row">
+        <label class="field grow">
+          <span>Chess.com username</span>
+          <input id="username" type="text" placeholder="e.g. hikaru" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field small">
+          <span>Engine depth</span>
+          <input id="depth" type="number" min="6" max="22" value="12">
+        </label>
+        <div class="tab-body field-group" data-body="recent">
+          <label class="field small">
+            <span>Games</span>
+            <input id="gameCount" type="number" min="1" max="100" value="50">
+          </label>
+          <label class="field small">
+            <span>Time control</span>
+            <select id="timeClass">
+              <option value="all">All</option>
+              <option value="bullet">Bullet</option>
+              <option value="blitz">Blitz</option>
+              <option value="rapid">Rapid</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="tab-body hidden" data-body="single">
+        <label class="field">
+          <span>Chess.com game link, or paste a PGN</span>
+          <textarea id="singleInput" rows="3" placeholder="https://www.chess.com/game/live/123456789   — or —   [Event &quot;Live Chess&quot;] 1. e4 e5 ..."></textarea>
+        </label>
+        <div class="field-row">
+          <label class="field small">
+            <span>Analyze side</span>
+            <select id="singleSide">
+              <option value="auto">Auto (match username)</option>
+              <option value="w">White</option>
+              <option value="b">Black</option>
+            </select>
+          </label>
+          <p class="hint grow">A link is looked up in that username's monthly archives, newest first, so the username has to be one of the two players. A pasted PGN needs no lookup. A full game review opens when the analysis is done.</p>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button id="startBtn" class="btn primary">Start analysis</button>
+        <button id="pauseBtn" class="btn" disabled>Pause</button>
+        <button id="stopBtn" class="btn" disabled>Stop</button>
+        <button id="clearBtn" class="btn danger-outline">Clear cache</button>
+      </div>
+
+      <div id="error" class="error hidden" role="alert"></div>
+
+      <div id="progressWrap" class="progress-wrap hidden">
+        <div class="progress-top">
+          <span id="progressText">Preparing…</span>
+          <span id="etaText"></span>
+        </div>
+        <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+        <div id="progressSub" class="progress-sub"></div>
+      </div>
+
+      <details id="logBox" class="log-box" open>
+        <summary>Activity log <span id="engineStatus" class="pill">engine idle</span></summary>
+        <ol id="log" class="log"></ol>
+      </details>
+    </section>
+
+    <!-- ============ Empty state ============ -->
+    <section id="howto" class="howto">
+      <div class="step"><span class="step-n">1</span><h3>Fetch</h3><p>Your latest games come from the public Chess.com API, newest month first.</p></div>
+      <div class="step"><span class="step-n">2</span><h3>Evaluate</h3><p>Stockfish scores the position before and after every one of your moves, here in your browser. A move that costs 10%+ of your win chance is flagged.</p></div>
+      <div class="step"><span class="step-n">3</span><h3>Diagnose</h3><p>Each mistake gets a pattern (fork allowed, threat ignored, greedy capture, missed tactic…) and a situation (time trouble, playing too fast, letting up when winning…).</p></div>
+      <div class="step"><span class="step-n">4</span><h3>Review</h3><p>Your biggest leaks are ranked by how much win chance they cost you. Step through any game move by move, Chess.com-style.</p></div>
+    </section>
+
+    <!-- ============ Dashboard ============ -->
+    <section id="dashboard" class="hidden">
+      <div class="scope-row">
+        <h2 id="scopeTitle">Results</h2>
+        <label class="field inline">
+          <span>Show</span>
+          <select id="scope">
+            <option value="run">Current analysis</option>
+            <option value="stored">All stored games for this user</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="cards">
+        <div class="card"><div class="card-label">Total mistakes</div><div class="card-value" id="cTotal">–</div><div class="card-sub" id="cTotalSub"></div></div>
+        <div class="card"><div class="card-label">Avg accuracy</div><div class="card-value" id="cAcc">–</div><div class="card-sub" id="cAccSub"></div></div>
+        <div class="card"><div class="card-label">Weakest phase</div><div class="card-value" id="cPhase">–</div><div class="card-sub" id="cPhaseSub"></div></div>
+        <div class="card"><div class="card-label">Most blunder-prone piece</div><div class="card-value" id="cPiece">–</div><div class="card-sub" id="cPieceSub"></div></div>
+        <div class="card"><div class="card-label">Winning positions converted</div><div class="card-value" id="cConv">–</div><div class="card-sub" id="cConvSub"></div></div>
+        <div class="card"><div class="card-label">Endgames held</div><div class="card-value" id="cEnd">–</div><div class="card-sub" id="cEndSub"></div></div>
+        <div class="card"><div class="card-label">Errors in time trouble</div><div class="card-value" id="cClock">–</div><div class="card-sub" id="cClockSub"></div></div>
+        <div class="card"><div class="card-label">#1 leak</div><div class="card-value small" id="cLeak">–</div><div class="card-sub" id="cLeakSub"></div></div>
+      </div>
+
+      <div class="panel">
+        <div class="table-head">
+          <h3>Your biggest leaks</h3>
+          <span class="hint">Ranked by total win chance lost. A pattern shows only once it appears in 2+ games.</span>
+        </div>
+        <div id="leaks" class="leaks"></div>
+      </div>
+
+      <div id="slipsPanel" class="panel hidden">
+        <div class="table-head"><h3>Slipped wins</h3><span class="hint">You reached +1.5 or better, then fell below +0.5 for good, and did not win.</span></div>
+        <div id="slips" class="chips"></div>
+      </div>
+
+      <div class="legend chart-legend"><span class="sw blunder"></span>Blunder <span class="sw mistake"></span>Mistake <span class="sw inaccuracy"></span>Inaccuracy</div>
+      <div class="charts">
+        <div class="panel chart"><h3>Pattern: what went wrong</h3><div id="chPattern" class="bars"></div></div>
+        <div class="panel chart"><h3>Situation: when it went wrong</h3><div id="chSituation" class="bars"></div></div>
+        <div class="panel chart"><h3>By game phase <small class="hint">(per 100 of your moves)</small></h3><div id="chPhase" class="bars"></div></div>
+        <div class="panel chart"><h3>By piece moved</h3><div id="chPiece" class="bars"></div></div>
+        <div class="panel chart wide"><h3>Top 5 problem openings</h3><div id="chOpening" class="bars"></div></div>
+      </div>
+
+      <div class="panel">
+        <div class="table-head">
+          <h3>Top 100 mistakes</h3>
+          <div class="filters">
+            <select id="fSeverity"><option value="">All severities</option><option>Blunder</option><option>Mistake</option><option>Inaccuracy</option></select>
+            <select id="fPhase"><option value="">All phases</option><option>Opening</option><option>Middlegame</option><option>Endgame</option></select>
+            <select id="fPiece"><option value="">All pieces</option><option>Pawn</option><option>Knight</option><option>Bishop</option><option>Rook</option><option>Queen</option><option>King</option></select>
+            <select id="fPattern"><option value="">All patterns</option></select>
+            <select id="fSituation"><option value="">All situations</option></select>
+            <input id="fOpening" type="search" placeholder="Filter opening…">
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table id="mistakeTable">
+            <thead>
+              <tr>
+                <th data-sort="rank" class="sortable">#</th>
+                <th data-sort="severity" class="sortable">Type</th>
+                <th data-sort="phase" class="sortable">Phase</th>
+                <th data-sort="opening" class="sortable">Opening</th>
+                <th data-sort="moveNo" class="sortable">Move</th>
+                <th>Played</th>
+                <th>Best</th>
+                <th data-sort="drop" class="sortable">Win% drop</th>
+                <th data-sort="pattern" class="sortable">Pattern</th>
+                <th>Game</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="tableEmpty" class="hint hidden">No mistakes match these filters.</p>
+      </div>
+    </section>
+
+    <!-- ============ Stored library ============ -->
+    <section class="panel">
+      <div class="table-head">
+        <h3>Games stored in this browser</h3>
+        <span id="libCount" class="hint"></span>
+      </div>
+      <p class="hint">Analyzed games are saved on this device and are never evaluated twice. Review opens the move-by-move game review. Stats shows the dashboard for that game alone.</p>
+      <div class="table-scroll">
+        <table id="libTable">
+          <thead><tr><th>Date</th><th>Player</th><th>Opponent</th><th>Type</th><th>Result</th><th>Accuracy</th><th>Mistakes</th><th>Opening</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Mistake modal ============ -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+      <h3 id="mTitle"></h3>
+      <div class="modal-body">
+        <div class="board-col">
+          <div id="board" class="board"></div>
+          <div class="board-buttons">
+            <button class="btn small view-btn active" data-view="before">Position</button>
+            <button class="btn small view-btn" data-view="played">After your move</button>
+            <button class="btn small view-btn" data-view="best">After best move</button>
+            <button class="btn small" id="flipBtn">Flip</button>
+          </div>
+          <div class="legend"><span class="sw red"></span>Your move <span class="sw green"></span>Stockfish best <span class="sw amber"></span>Opponent's best reply</div>
+        </div>
+        <dl id="mInfo" class="info"></dl>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Game review ============ -->
+  <div id="review" class="review hidden" role="dialog" aria-modal="true">
+    <div class="review-top">
+      <div>
+        <h2 id="rvTitle"></h2>
+        <div id="rvSub" class="hint"></div>
+      </div>
+      <button class="btn" id="rvClose">Close ✕</button>
+    </div>
+    <div class="review-body">
+      <div class="rv-board-col">
+        <div class="rv-board-wrap">
+          <div id="rvBar" class="eval-bar"><div id="rvBarFill" class="eval-fill"></div><span id="rvBarText" class="bar-text"></span></div>
+          <div id="rvBoard" class="board rv-board"></div>
+        </div>
+        <div class="rv-nav">
+          <button class="btn" id="rvFirst" title="Start (↑)">⏮</button>
+          <button class="btn" id="rvPrev" title="Previous (←)">◀</button>
+          <button class="btn" id="rvNext" title="Next (→)">▶</button>
+          <button class="btn" id="rvLast" title="End (↓)">⏭</button>
+          <span class="rv-sep"></span>
+          <button class="btn small" id="rvPrevMistake" title="Previous mistake of yours">◀ mistake</button>
+          <button class="btn small" id="rvNextMistake" title="Next mistake of yours">mistake ▶</button>
+          <button class="btn small" id="rvEngineBtn" title="Show the engine's best move for the current position">Engine arrow</button>
+          <button class="btn small" id="rvFlip" title="Flip board (f)">Flip</button>
+        </div>
+        <div class="legend"><span class="sw green"></span>Better move than the one played <span class="sw blue"></span>Best move here</div>
+      </div>
+      <div class="rv-side">
+        <div id="rvExplain" class="rv-explain"></div>
+        <div id="rvGraph" class="rv-graph" title="Click to jump"></div>
+        <div id="rvMoves" class="rv-moves"></div>
+        <div id="rvStats" class="rv-stats"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Runs in your browser: Stockfish 10 (WebAssembly) and chess.js. Game data comes from the public Chess.com API. Nothing is uploaded.
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="insights.js"></script>
+  <script src="review.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

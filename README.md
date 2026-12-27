@@ -1,0 +1,133 @@
+# Blunderprint
+
+Find the mistakes you keep making on Chess.com.
+
+Blunderprint downloads your recent Chess.com games, runs Stockfish on every one of your moves **inside your browser**, and groups your inaccuracies, mistakes and blunders into patterns: which game phase, which piece, which openings, and whether you hung a piece or missed a mate. Nothing is uploaded. There is no server and no build step. It is four static files and a copy of Stockfish.
+
+## Features
+
+- **Recent games:** analyze your last 1–100 games, filtered by time control (All, Bullet, Blitz, Rapid).
+- **Single game:** paste a Chess.com game link (or any PGN) and analyze just that game.
+- **Stockfish 10 in WebAssembly**, single-threaded, so it runs on GitHub Pages without special COOP/COEP headers. The depth can be changed (default 12).
+- **Live progress:** current game and move, seconds per position, time remaining, and an activity log that prints every mistake as it is found.
+- **Pause / Resume / Stop.** Finished games are saved as soon as they are done.
+- **Saved in your browser:** every analyzed game is stored in IndexedDB (localStorage as a fallback). Reloading the page or analyzing more games never evaluates a stored game twice. Clear cache wipes them.
+- **Game review, Chess.com-style:** eval bar, an eval graph you can click to jump, every move of both sides tagged Best / Excellent / Good / Book / Inaccuracy / Mistake / Miss / Blunder, accuracy for both players, a green arrow for the better move, a blue arrow for the best move in the current position, and an engine line you can click to play through. Keys: ← → ↑ ↓, and `f` to flip.
+- **Smart mistake patterns** (see below), plus your **biggest leaks** ranked by total win chance lost, each with why it happens, how to fix it, and examples from your own games.
+- **Dashboard:**
+  - summary cards: total mistakes, average accuracy and W/D/L, weakest phase (errors per 100 of your moves), most blunder-prone piece, winning positions converted, endgames held, errors in time trouble, #1 leak
+  - slipped wins: games where you reached +1.5, fell below +0.5 for good, and did not win
+  - bar charts by pattern, situation, phase, piece and your top 5 problem openings (split by color)
+  - a filterable, sortable **top 100 mistakes** table
+  - click any mistake to see the position on a board, with your move in red, Stockfish's best move in green and the opponent's best reply in amber
+- **Stored games list:** click any stored game to see the dashboard for that game alone, or switch the dashboard to *all stored games for this user*.
+
+## How mistakes are found
+
+1. The first 6 plies (3 full moves) are skipped.
+2. For each of your moves, Stockfish scores the position before and after it, from your side of the board.
+3. Scores become a win chance with the Lichess formula:
+   `Win% = 50 + 50 · (2 / (1 + e^(−0.00368208 · cp)) − 1)`. A forced mate counts as ±10000 cp.
+4. How much win chance the move lost decides its label:
+
+   | Win% lost | Label |
+   |---|---|
+   | 10 – 15 | Inaccuracy |
+   | 15 – 25 | Mistake |
+   | > 25 | Blunder |
+
+   A move that matches Stockfish's own best move is never flagged.
+5. Each mistake is tagged with:
+   - **Phase:** Opening (moves 1–12), Middlegame (13–30), Endgame (31+)
+   - **Piece moved**
+   - **Opening:** ECO code and name from Chess.com
+
+## Smart mistake patterns
+
+Inspired by [Blackbox Chess](https://blackboxchess.app/how-it-works), this goes past "you hung a piece". Every flagged move gets one **pattern** (what went wrong on the board) and any number of **situations** (when it went wrong).
+
+A pattern is only assigned when the engine's own line backs it up. Material has to actually change hands within the next 4 plies, and it is measured against Stockfish's best line, so a sacrifice the engine would also make is not called a blunder.
+
+| Pattern | How it is detected |
+|---|---|
+| Walked into mate | After your move the opponent has a forced mate. |
+| Back-rank mate | Same, and the engine's mating line ends with a rook or queen mating your king on its home rank. |
+| Missed a forced mate | You had a forced mate and played something that lost it. |
+| Allowed a fork | The opponent's best reply lands a piece that attacks two or more of your valuable pieces (the king, pieces worth more than the attacker, or undefended pieces), and you lose material. |
+| Ignored a threat | The piece that gets taken did not move. It was already attacked before your move (undefended, or attacked by a cheaper piece). |
+| Removed a defender | The piece that gets taken was safe before your move. Your move took away its defender or opened a line. |
+| Moved into an attack | The piece you just moved is the one that gets won. |
+| Greedy capture | You captured something, and the engine line shows you losing more than you took. |
+| Allowed a pin or skewer | The opponent's reply puts a bishop, rook or queen on a line through two of your pieces, and you lose material. |
+| Missed a winning tactic | Stockfish's best line wins 2+ points of material and your move did not. A fork is mentioned when the best move was one. |
+| Let a passed pawn through / Missed a promotion | A promotion appears early in the opponent's line, or in your own best line. |
+| Weakened king shelter | You pushed an f/g/h pawn in front of your castled king (or an a/b/c pawn on the queenside) with queens still on the board. |
+| Exposed the king | A non-castling king move with queens still on the board, outside the endgame. |
+| Positional / strategic | Everything else: no tactic, but a clear loss of win chance. |
+
+| Situation | Rule |
+|---|---|
+| In time trouble | Affordable time per move (remaining clock ÷ max(10, 40 − move number) + increment) has fallen below half of what it was at the start, or less than 10% of the game time is left. |
+| Moved too fast | Spent less than ¼ of the affordable time, without being in time trouble. |
+| Long think, still wrong | Spent 2× the affordable time or more. |
+| Let up when winning | Win chance was 70% or more before the move. |
+| Right after another mistake (tilt) | Within two of your moves after a previous mistake. |
+| Position already bad | Win chance was 25% or less before the move. These count for the least. |
+
+Clock data comes from the `%clk` comments in Chess.com PGNs. Daily games have no clock analysis.
+
+**Game-level signals:**
+- **Weakest phase:** mistakes per 100 of your moves, not raw counts. A phase needs 40+ of your moves to be ranked.
+- **Conversion:** the share of games where you reached +1.5 that you went on to win.
+- **Slipped wins:** games where the eval dropped below +0.5 and never came back, and you did not win. The slip move is linked into the review.
+- **Endgames held:** the eval is read at the first point few pieces are left. You held it if you won from +1.5, or did not lose from equal. Endgame types (rook, pawn, minor-piece, queen) are compared.
+- **Clock:** mistakes and blunders per 100 moves when low on time, against normal time.
+
+All of this is computed from the stored records (the PGN plus the engine score of every position), so a rule change never means analyzing games again.
+
+Accuracy per game is the average of the Lichess per-move accuracy formula, `103.1668 · e^(−0.04354 · loss) − 3.1669`. It is close to Lichess's number but not identical, because Lichess also weights moves by volatility.
+
+## Run it locally
+
+A web worker can't start from a `file://` page, so serve the folder over HTTP:
+
+```sh
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+## Deploy on GitHub Pages
+
+1. Push this folder to a GitHub repository.
+2. Open **Settings → Pages**, choose **Deploy from a branch**, then pick `main` and `/ (root)`.
+3. The site goes live at `https://<user>.github.io/<repo>/`.
+
+All paths are relative, so it works from a project subfolder.
+
+## Project layout
+
+```
+index.html    page markup
+style.css     dark, responsive styles
+app.js        Chess.com API, UCI wrapper, analysis, storage, dashboard, board
+insights.js   smart mistake patterns, situations, game-level signals, leak ranking
+review.js     move-by-move game review (eval bar, graph, classifications)
+worker.js     starts Stockfish in a Web Worker
+lib/          Stockfish 10 (niklasf/stockfish.js, GPLv3)
+  stockfish.wasm.js, stockfish.wasm   WebAssembly build (used by default)
+  stockfish.js                        asm.js build (for browsers without WebAssembly)
+```
+
+chess.js 0.10.3 loads from cdnjs. If the local worker can't start, app.js builds a **Blob URL worker** that loads Stockfish from cdnjs instead. That gets around the browser rule against starting a worker from another origin.
+
+## Notes and limits
+
+- **Speed:** depth 12 takes about 0.05–0.3 s per position on a recent laptop. 50 games is roughly 3,000 positions, so expect a few minutes. Lower the depth for faster, rougher results.
+- **Chess.com API:** requests are made one at a time. On HTTP 429 (rate limit) the app waits and retries.
+- **Single game by link:** Chess.com's public API has no endpoint for one game, so the app searches the username's monthly archives from newest to oldest until it finds the game ID. The username must be one of the two players. Pasting the PGN skips the search.
+- Variants (Chess960 and others) are skipped.
+- Stored games are kept per game URL and side. A game stored at a lower depth than the current setting is analyzed again.
+
+## License
+
+Stockfish is GPLv3. That covers the files in `lib/` and, when they are distributed together, the project as a whole.
