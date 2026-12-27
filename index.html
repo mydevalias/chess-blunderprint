@@ -49,10 +49,18 @@
           <input id="depth" type="number" min="6" max="22" value="12">
         </label>
         <div class="tab-body field-group" data-body="recent">
-          <label class="field small">
+          <div class="field games-field">
             <span>Games</span>
-            <input id="gameCount" type="number" min="1" max="100" value="50">
-          </label>
+            <div class="count-row">
+              <input id="gameCount" type="number" min="1" max="100" value="50">
+              <div class="presets" role="group" aria-label="Number of games">
+                <button type="button" class="preset" data-count="10">10</button>
+                <button type="button" class="preset" data-count="25">25</button>
+                <button type="button" class="preset active" data-count="50">50</button>
+                <button type="button" class="preset" data-count="100">Last 100</button>
+              </div>
+            </div>
+          </div>
           <label class="field small">
             <span>Time control</span>
             <select id="timeClass">
@@ -82,6 +90,8 @@
           <p class="hint grow">A link is looked up in that username's monthly archives, newest first, so the username has to be one of the two players. A pasted PGN needs no lookup. A full game review opens when the analysis is done.</p>
         </div>
       </div>
+
+      <p id="estimate" class="hint estimate"></p>
 
       <div class="buttons">
         <button id="startBtn" class="btn primary">Start analysis</button>
@@ -123,47 +133,50 @@
           <span>Show</span>
           <select id="scope">
             <option value="run">Current analysis</option>
+            <option value="last100">Last 100 stored games</option>
             <option value="stored">All stored games for this user</option>
           </select>
         </label>
       </div>
 
+      <div id="coach" class="panel coach"></div>
+
       <div class="cards">
-        <div class="card"><div class="card-label">Total mistakes</div><div class="card-value" id="cTotal">–</div><div class="card-sub" id="cTotalSub"></div></div>
-        <div class="card"><div class="card-label">Avg accuracy</div><div class="card-value" id="cAcc">–</div><div class="card-sub" id="cAccSub"></div></div>
-        <div class="card"><div class="card-label">Weakest phase</div><div class="card-value" id="cPhase">–</div><div class="card-sub" id="cPhaseSub"></div></div>
-        <div class="card"><div class="card-label">Most blunder-prone piece</div><div class="card-value" id="cPiece">–</div><div class="card-sub" id="cPieceSub"></div></div>
-        <div class="card"><div class="card-label">Winning positions converted</div><div class="card-value" id="cConv">–</div><div class="card-sub" id="cConvSub"></div></div>
-        <div class="card"><div class="card-label">Endgames held</div><div class="card-value" id="cEnd">–</div><div class="card-sub" id="cEndSub"></div></div>
-        <div class="card"><div class="card-label">Errors in time trouble</div><div class="card-value" id="cClock">–</div><div class="card-sub" id="cClockSub"></div></div>
-        <div class="card"><div class="card-label">#1 leak</div><div class="card-value small" id="cLeak">–</div><div class="card-sub" id="cLeakSub"></div></div>
+        <div class="card" title="Moves that threw away 10% or more of your winning chances. Blunders lose over 25%, mistakes 15–25%, inaccuracies 10–15%."><div class="card-label">Mistakes found</div><div class="card-value" id="cTotal">–</div><div class="card-sub" id="cTotalSub"></div></div>
+        <div class="card" title="How close your moves were to Stockfish's on average. 100% means every move matched the engine. Club players usually score 70–85%."><div class="card-label">Average accuracy</div><div class="card-value" id="cAcc">–</div><div class="card-sub" id="cAccSub"></div></div>
+        <div class="card" title="Opening = moves 1–12, middlegame = 13–30, endgame = 31+. Compared per 100 of your moves, so long games do not skew it."><div class="card-label">Weakest part of the game</div><div class="card-value" id="cPhase">–</div><div class="card-sub" id="cPhaseSub"></div></div>
+        <div class="card" title="The piece you were moving when you blundered most often."><div class="card-label">Piece you blunder with most</div><div class="card-value" id="cPiece">–</div><div class="card-sub" id="cPieceSub"></div></div>
+        <div class="card" title="Games where you were clearly winning (+1.5 or better) at some point. How many of them did you actually win?"><div class="card-label">Won after being ahead</div><div class="card-value" id="cConv">–</div><div class="card-sub" id="cConvSub"></div></div>
+        <div class="card" title="Endgames you won from a winning position, or did not lose from an equal one."><div class="card-label">Endgames handled well</div><div class="card-value" id="cEnd">–</div><div class="card-sub" id="cEndSub"></div></div>
+        <div class="card" title="Mistakes and blunders per 100 moves when you were short on time, against your normal rate."><div class="card-label">When low on time</div><div class="card-value" id="cClock">–</div><div class="card-sub" id="cClockSub"></div></div>
+        <div class="card" title="The habit that cost you the most winning chances in total."><div class="card-label">Your #1 habit to fix</div><div class="card-value small" id="cLeak">–</div><div class="card-sub" id="cLeakSub"></div></div>
       </div>
 
       <div class="panel">
         <div class="table-head">
-          <h3>Your biggest leaks</h3>
-          <span class="hint">Ranked by total win chance lost. A pattern shows only once it appears in 2+ games.</span>
+          <h3>Habits that cost you the most</h3>
+          <span class="hint">Most costly first. A habit only shows once it has happened in 2 or more games. Click a move to see it on the board.</span>
         </div>
         <div id="leaks" class="leaks"></div>
       </div>
 
       <div id="slipsPanel" class="panel hidden">
-        <div class="table-head"><h3>Slipped wins</h3><span class="hint">You reached +1.5 or better, then fell below +0.5 for good, and did not win.</span></div>
+        <div class="table-head"><h3>Wins that got away</h3><span class="hint">Games where you were clearly winning and then let it go. Click one to see the move where it slipped.</span></div>
         <div id="slips" class="chips"></div>
       </div>
 
-      <div class="legend chart-legend"><span class="sw blunder"></span>Blunder <span class="sw mistake"></span>Mistake <span class="sw inaccuracy"></span>Inaccuracy</div>
+      <div class="legend chart-legend"><span class="sw blunder"></span>Blunder: threw away over 25% of your winning chances <span class="sw mistake"></span>Mistake: 15–25% <span class="sw inaccuracy"></span>Inaccuracy: 10–15%</div>
       <div class="charts">
         <div class="panel chart"><h3>Pattern: what went wrong</h3><div id="chPattern" class="bars"></div></div>
         <div class="panel chart"><h3>Situation: when it went wrong</h3><div id="chSituation" class="bars"></div></div>
-        <div class="panel chart"><h3>By game phase <small class="hint">(per 100 of your moves)</small></h3><div id="chPhase" class="bars"></div></div>
+        <div class="panel chart"><h3>By part of the game <small class="hint">(and mistakes per 100 moves)</small></h3><div id="chPhase" class="bars"></div></div>
         <div class="panel chart"><h3>By piece moved</h3><div id="chPiece" class="bars"></div></div>
         <div class="panel chart wide"><h3>Top 5 problem openings</h3><div id="chOpening" class="bars"></div></div>
       </div>
 
       <div class="panel">
         <div class="table-head">
-          <h3>Top 100 mistakes</h3>
+          <h3>Your 100 costliest moves</h3>
           <div class="filters">
             <select id="fSeverity"><option value="">All severities</option><option>Blunder</option><option>Mistake</option><option>Inaccuracy</option></select>
             <select id="fPhase"><option value="">All phases</option><option>Opening</option><option>Middlegame</option><option>Endgame</option></select>
@@ -184,8 +197,8 @@
                 <th data-sort="moveNo" class="sortable">Move</th>
                 <th>Played</th>
                 <th>Best</th>
-                <th data-sort="drop" class="sortable">Win% drop</th>
-                <th data-sort="pattern" class="sortable">Pattern</th>
+                <th data-sort="drop" class="sortable" title="How much of your winning chances the move threw away">Cost</th>
+                <th data-sort="pattern" class="sortable">What went wrong</th>
                 <th>Game</th>
               </tr>
             </thead>

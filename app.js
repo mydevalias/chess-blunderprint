@@ -45,6 +45,29 @@ function phaseOf(moveNo) {
   return 'Endgame';
 }
 
+// Plain-words description of a win chance (0–100, from the player's side).
+function standing(win) {
+  if (win >= 85) return 'winning';
+  if (win >= 65) return 'clearly better';
+  if (win >= 55) return 'slightly better';
+  if (win > 45) return 'equal';
+  if (win > 35) return 'slightly worse';
+  if (win > 15) return 'clearly worse';
+  return 'losing';
+}
+
+function swingText(before, after) {
+  const a = standing(before), b = standing(after);
+  if (a === b) return 'still ' + a + ', but with less margin';
+  return a + ' → ' + b;
+}
+
+const SEVERITY_PLAIN = {
+  Blunder: 'threw away a big part of your chances',
+  Mistake: 'cost you a lot',
+  Inaccuracy: 'cost you a little',
+};
+
 function formatScore(score) {
   if (score.mate !== null && score.mate !== undefined) return (score.mate > 0 ? '#' : '#-') + Math.abs(score.mate);
   if (Math.abs(score.cp) >= MATE_CP) return score.cp > 0 ? 'won' : 'lost';
@@ -936,6 +959,10 @@ async function analyzeAll(metas, depth, run) {
     renderDashboard();
   }
 
+  if (run.evalTimes.length >= 20) {
+    localStorage.setItem('bp:secPerPos:' + depth, (run.avgEvalMs() / 1000).toFixed(3));
+    updateEstimate();
+  }
   if (run.stopped) {
     Log.warn('Stopped. Finished games are saved.');
     setProgress(1, 'Stopped', '', '');
@@ -955,8 +982,9 @@ async function recordsInScope() {
     return r ? [r] : [];
   }
   const user = (state.username || $('username').value.trim()).toLowerCase();
-  const all = await Store.all();
-  return all.filter((r) => !user || r.username === user);
+  const all = (await Store.all()).filter((r) => !user || r.username === user);
+  if (state.scope === 'last100') return all.sort((a, b) => (b.meta.endTime || 0) - (a.meta.endTime || 0)).slice(0, 100);
+  return all;
 }
 
 function countBy(items, keyFn) {
@@ -988,7 +1016,7 @@ async function renderDashboard() {
   dash.classList.toggle('hidden', !records.length && state.scope === 'run');
   $('howto').classList.toggle('hidden', records.length > 0);
 
-  const titles = { run: 'Results: current analysis', stored: 'Results: all stored games' };
+  const titles = { run: 'Results: current analysis', last100: 'Results: your last 100 stored games', stored: 'Results: all stored games' };
   $('scopeTitle').textContent = state.scope.startsWith('game:')
     ? 'Results: ' + (records[0] ? records[0].meta.player + ' vs ' + records[0].meta.opponent : 'game')
     : titles[state.scope];
@@ -1001,8 +1029,9 @@ async function renderDashboard() {
   // ---- summary cards
   $('cTotal').textContent = mistakes.length;
   $('cTotalSub').textContent = records.length
-    ? blunders.length + ' blunders · ' + mistakes.filter((m) => m.severity === 'Mistake').length + ' mistakes · ' +
-      mistakes.filter((m) => m.severity === 'Inaccuracy').length + ' inaccuracies in ' + plural(records.length, 'game')
+    ? plural(blunders.length, 'blunder') + ', ' + plural(mistakes.filter((m) => m.severity === 'Mistake').length, 'mistake') + ', ' +
+      plural(mistakes.filter((m) => m.severity === 'Inaccuracy').length, 'inaccuracy').replace('inaccuracys', 'inaccuracies') +
+      ' · ' + (mistakes.length / records.length).toFixed(1) + ' per game'
     : '';
 
   const accs = records.map((r) => r.accuracy).filter((a) => a !== null && a !== undefined);
@@ -1016,7 +1045,7 @@ async function renderDashboard() {
   const wp = ins.weakestPhase;
   $('cPhase').textContent = wp && wp.mistakes ? wp.phase : '–';
   $('cPhaseSub').textContent = wp && wp.mistakes
-    ? wp.rate.toFixed(1) + ' errors per 100 of your moves (' + wp.mistakes + ' in ' + wp.moves + ' moves)'
+    ? wp.rate.toFixed(1) + ' mistakes per 100 moves there'
     : '';
 
   const pool = blunders.length ? blunders : mistakes;
@@ -1027,30 +1056,31 @@ async function renderDashboard() {
 
   $('cConv').textContent = ins.winning.length ? Math.round((ins.converted.length / ins.winning.length) * 100) + '%' : '–';
   $('cConvSub').textContent = ins.winning.length
-    ? ins.converted.length + ' of ' + plural(ins.winning.length, 'game') + ' where you reached +1.5 · ' + plural(ins.slips.length, 'slipped win')
-    : 'no game reached +1.5 yet';
+    ? 'won ' + ins.converted.length + ' of ' + plural(ins.winning.length, 'game') + ' where you were clearly winning'
+    : 'you were not clearly winning in any game yet';
 
   const held = ins.endgames.filter((e) => e.held).length;
   $('cEnd').textContent = ins.endgames.length ? Math.round((held / ins.endgames.length) * 100) + '%' : '–';
   const worstType = [...ins.endgameTypes.values()].filter((t) => t.n >= 2 && t.held < t.n).sort((a, b) => a.held / a.n - b.held / b.n)[0];
   $('cEndSub').textContent = ins.endgames.length
-    ? held + ' of ' + plural(ins.endgames.length, 'endgame') + ' held' + (worstType ? ' · weakest: ' + worstType.type.toLowerCase() + 's (' + worstType.held + '/' + worstType.n + ')' : '')
+    ? held + ' of ' + plural(ins.endgames.length, 'endgame') + ' went fine' + (worstType ? ' · trickiest: ' + worstType.type.toLowerCase() + 's' : '')
     : 'no endgames reached yet';
 
   const ck = ins.clock;
   if (ck.lowRate !== null && ck.lowMoves >= 10) {
     $('cClock').textContent = ck.lowRate.toFixed(1);
     const ratio = ck.normalRate ? ck.lowRate / ck.normalRate : null;
-    $('cClockSub').textContent = 'mistakes and blunders per 100 moves when low on time, vs ' + (ck.normalRate || 0).toFixed(1) + ' normally' +
-      (ratio && ratio >= 1.5 ? ' (' + ratio.toFixed(1) + '× worse)' : '');
+    $('cClockSub').textContent = 'mistakes per 100 moves when short on time, against ' + (ck.normalRate || 0).toFixed(1) + ' normally' +
+      (ratio && ratio >= 1.5 ? ': ' + ratio.toFixed(1) + '× worse' : '');
   } else {
     $('cClock').textContent = '–';
-    $('cClockSub').textContent = ck.games ? 'rarely low on time: ' + ck.lowMoves + ' moves' : 'no clock data';
+    $('cClockSub').textContent = ck.games ? 'you were rarely short on time' : 'no clock data in these games';
   }
 
   const top = ins.leaks[0];
   $('cLeak').textContent = top ? top.def.label : '–';
-  $('cLeakSub').textContent = top ? 'in ' + top.games.size + ' of ' + plural(records.length, 'game') + ', −' + top.cost.toFixed(0) + '% win chance in total' : '';
+  $('cLeakSub').textContent = top ? 'happened in ' + top.games.size + ' of your ' + plural(records.length, 'game') : 'nothing repeats yet';
+  renderCoach(ins, records);
 
   // ---- leaks
   state.leakExamples = [];
@@ -1062,10 +1092,10 @@ async function renderDashboard() {
     return `<article class="leak">
       <div class="leak-rank">${i + 1}</div>
       <div class="leak-body">
-        <div class="leak-title">${escapeHtml(l.def.label)} <span class="leak-kind">${l.kind}</span></div>
-        <div class="leak-stats">${l.count} times in ${l.games.size} of ${plural(records.length, 'game')} · <b>−${l.cost.toFixed(0)}%</b> win chance in total · −${(l.cost / l.count).toFixed(1)}% each</div>
+        <div class="leak-title">${escapeHtml(l.def.label)} <span class="leak-kind">${l.kind === 'pattern' ? 'on the board' : 'when it happens'}</span></div>
+        <div class="leak-stats">Happened <b>${l.count} ${l.count === 1 ? 'time' : 'times'}</b> in ${l.games.size} of your ${plural(records.length, 'game')}, each time costing about ${(l.cost / l.count).toFixed(0)}% of your winning chances.</div>
         <p class="leak-why">${escapeHtml(l.def.why)}</p>
-        <p class="leak-fix"><b>Fix:</b> ${escapeHtml(l.def.fix)}</p>
+        <p class="leak-fix"><b>Try this:</b> ${escapeHtml(l.def.fix)}</p>
         <div class="chips">${ex}</div>
       </div>
     </article>`;
@@ -1130,6 +1160,62 @@ async function renderDashboard() {
   renderTable();
 }
 
+// Plain-language summary at the top of the results.
+function renderCoach(ins, records) {
+  const el = $('coach');
+  if (!records.length) { el.innerHTML = ''; return; }
+  const n = records.length;
+  const serious = ins.all.filter((m) => m.severity !== 'Inaccuracy');
+  const blunders = ins.all.filter((m) => m.severity === 'Blunder').length;
+  const perGame = serious.length / n;
+  const plural = (k, word) => k + ' ' + word + (k === 1 ? '' : 's');
+
+  let headline;
+  if (!serious.length) headline = `Clean play. In ${plural(n, 'game')} you made no serious mistakes, only ${plural(ins.all.length, 'small inaccuracy').replace('inaccuracys', 'inaccuracies')}.`;
+  else headline = `In ${plural(n, 'game')} you made ${plural(serious.length, 'serious mistake')} (${plural(blunders, 'blunder')}), about ${perGame.toFixed(1)} per game.` +
+    (perGame <= 1 ? ' That is solid.' : perGame <= 2.5 ? ' Cutting just one per game would win you noticeably more games.' : ' Most of your games are decided by these moments, so this is where the easy rating points are.');
+
+  const facts = [];
+  const wp = ins.weakestPhase;
+  const phases = ins.phaseRates.filter((r) => r.moves >= 20);
+  const best = phases.slice().sort((a, b) => a.rate - b.rate)[0];
+  if (wp && wp.mistakes && best && best.phase !== wp.phase && wp.rate > best.rate * 1.3) {
+    facts.push(`You go wrong most in the <b>${wp.phase.toLowerCase()}</b>: about ${wp.rate.toFixed(0)} mistakes per 100 moves, against ${best.rate.toFixed(0)} in the ${best.phase.toLowerCase()}.`);
+  }
+  if (ins.winning.length >= 2) {
+    const pct = Math.round((ins.converted.length / ins.winning.length) * 100);
+    facts.push(pct >= 80
+      ? `When you get a winning position you usually finish the job (${pct}% of the time).`
+      : `You were clearly winning in ${plural(ins.winning.length, 'game')} but won only ${ins.converted.length} (${pct}%). Converting won positions is a big opportunity.`);
+  }
+  const ck = ins.clock;
+  if (ck.lowRate !== null && ck.lowMoves >= 10 && ck.normalRate && ck.lowRate / ck.normalRate >= 1.5) {
+    facts.push(`Your play gets about <b>${(ck.lowRate / ck.normalRate).toFixed(1)}× worse when you are short on time</b>, so spend less time early in the game.`);
+  }
+  const hasty = ins.bySituation.get('hasty');
+  if (hasty && hasty.count >= 3 && hasty.count / ins.all.length >= 0.25) {
+    facts.push(`${Math.round((hasty.count / ins.all.length) * 100)}% of your mistakes were played quickly while you still had time on the clock. Slowing down in sharp positions will help.`);
+  }
+
+  const todo = ins.leaks.slice(0, 3).map((l) => `<li><b>${escapeHtml(l.def.label)}</b>: ${plural(l.count, 'time')} in ${l.games.size} ${l.games.size === 1 ? 'game' : 'games'}. ${escapeHtml(l.def.fix)}</li>`);
+
+  el.innerHTML = `
+    <div class="coach-head"><span class="coach-icon">♟</span><div><h3>Coach summary</h3><p class="coach-headline">${headline}</p></div></div>
+    ${facts.length ? `<ul class="coach-facts">${facts.map((f) => '<li>' + f + '</li>').join('')}</ul>` : ''}
+    ${todo.length ? `<div class="coach-todo"><h4>What to work on</h4><ol>${todo.join('')}</ol></div>` : ''}`;
+}
+
+// Rough time estimate for the "games" control.
+function updateEstimate() {
+  const n = Math.min(MAX_GAMES, Math.max(1, Math.round(Number($('gameCount').value)) || 0));
+  const depth = readDepth();
+  const measured = Number(localStorage.getItem('bp:secPerPos:' + depth));
+  const perPos = measured > 0 ? measured : 0.05 * Math.pow(1.45, depth - 10);
+  const sec = n * 70 * perPos;
+  document.querySelectorAll('.preset').forEach((b) => b.classList.toggle('active', Number(b.dataset.count) === n));
+  $('estimate').textContent = n ? `${n} ${n === 1 ? 'game' : 'games'} at depth ${depth} takes about ${formatDuration(Math.max(5, sec))}. Games already stored are instant. You can pause or stop at any time.` : '';
+}
+
 function renderTable() {
   const mistakes = state.allMistakes || [];
   const f = {
@@ -1178,7 +1264,7 @@ function renderTable() {
       <td class="num">${m.moveNo}${m.color === 'w' ? '.' : '…'}</td>
       <td class="move bad-move">${escapeHtml(m.san)}</td>
       <td class="move good-move">${escapeHtml(m.bestSan || '–')}</td>
-      <td class="num"><b>−${m.drop.toFixed(1)}%</b> <small>${m.winBefore.toFixed(0)}→${m.winAfter.toFixed(0)}</small></td>
+      <td class="cost"><b>−${m.drop.toFixed(0)}%</b><small class="detail">${escapeHtml(swingText(m.winBefore, m.winAfter))}</small></td>
       <td class="pattern-cell">${escapeHtml(PATTERNS[m.pattern].label)}${m.patternDetail ? '<small class="detail">' + escapeHtml(m.patternDetail) + '</small>' : ''}${m.situations.map((s) => `<span class="sit">${escapeHtml(SITUATIONS[s].label)}</span>`).join('')}</td>
       <td>${/^https?:/.test(m.gameUrl) ? `<a href="${escapeHtml(m.gameUrl)}" target="_blank" rel="noopener" class="game-link">Open ↗</a>` : '–'}</td>
     </tr>`).join('');
@@ -1304,8 +1390,8 @@ function openMistake(m) {
     row('Stockfish best', `<span class="good-move">${escapeHtml(m.bestSan || '–')}</span>`) +
     row('Best line', `<span class="line">${line}</span>`) +
     row('Opponent\'s best reply', escapeHtml(m.replySan || '–')) +
-    row('Evaluation', `${formatScore(m.before)} → ${formatScore(m.after)}`) +
-    row('Win chance', `${m.winBefore.toFixed(1)}% → ${m.winAfter.toFixed(1)}% <b class="drop">(−${m.drop.toFixed(1)}%)</b>`) +
+    row('Engine score', `${formatScore(m.before)} → ${formatScore(m.after)} <small class="hint">(in pawns, + means you are better)</small>`) +
+    row('What it did', `You went from <b>${standing(m.winBefore)}</b> to <b>${standing(m.winAfter)}</b>. This ${m.severity.toLowerCase()} ${SEVERITY_PLAIN[m.severity]} <b class="drop">(−${m.drop.toFixed(0)}% winning chances)</b>.`) +
     (m.pattern ? row('Pattern', '<b>' + escapeHtml(PATTERNS[m.pattern].label) + '</b>' + (m.patternDetail ? ' · ' + escapeHtml(m.patternDetail) : '') +
       '<p class="why">' + escapeHtml(PATTERNS[m.pattern].why) + '</p><p class="why"><b>Fix:</b> ' + escapeHtml(PATTERNS[m.pattern].fix) + '</p>') : '') +
     (m.situations && m.situations.length ? row('Situation', m.situations.map((s) => '<span class="sit">' + escapeHtml(SITUATIONS[s].label) + '</span>').join(' ')) : '') +
@@ -1340,6 +1426,13 @@ function wire() {
   }));
 
   $('startBtn').addEventListener('click', start);
+  document.querySelectorAll('.preset').forEach((b) => b.addEventListener('click', () => {
+    $('gameCount').value = b.dataset.count;
+    updateEstimate();
+  }));
+  $('gameCount').addEventListener('input', updateEstimate);
+  $('depth').addEventListener('input', updateEstimate);
+  updateEstimate();
   $('username').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('startBtn').disabled) start(); });
 
   $('pauseBtn').addEventListener('click', () => {
@@ -1440,8 +1533,8 @@ async function main() {
   await refreshLibrary();
   const stored = await Store.all();
   if (stored.length && last) {
-    state.scope = 'stored';
-    $('scope').value = 'stored';
+    state.scope = 'last100';
+    $('scope').value = 'last100';
     await renderDashboard();
   }
 }

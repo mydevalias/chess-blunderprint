@@ -6,7 +6,7 @@ Blunderprint downloads your recent Chess.com games, runs Stockfish on every one 
 
 ## Features
 
-- **Recent games:** analyze your last 1–100 games, filtered by time control (All, Bullet, Blitz, Rapid).
+- **Recent games:** analyze your last 1–100 games (presets for 10, 25, 50 or the last 100, with a time estimate), filtered by time control (All, Bullet, Blitz, Rapid). The dashboard can also show your last 100 stored games.
 - **Single game:** paste a Chess.com game link (or any PGN) and analyze just that game.
 - **Stockfish 10 in WebAssembly**, single-threaded, so it runs on GitHub Pages without special COOP/COEP headers. The depth can be changed (default 12).
 - **Live progress:** current game and move, seconds per position, time remaining, and an activity log that prints every mistake as it is found.
@@ -14,6 +14,7 @@ Blunderprint downloads your recent Chess.com games, runs Stockfish on every one 
 - **Saved in your browser:** every analyzed game is stored in IndexedDB (localStorage as a fallback). Reloading the page or analyzing more games never evaluates a stored game twice. Clear cache wipes them.
 - **Game review, Chess.com-style:** eval bar, an eval graph you can click to jump, every move of both sides tagged Best / Excellent / Good / Book / Inaccuracy / Mistake / Miss / Blunder, accuracy for both players, a green arrow for the better move, a blue arrow for the best move in the current position, and an engine line you can click to play through. Keys: ← → ↑ ↓, and `f` to flip.
 - **Smart mistake patterns** (see below), plus your **biggest leaks** ranked by total win chance lost, each with why it happens, how to fix it, and examples from your own games.
+- **Plain-language feedback:** a coach summary (how many serious mistakes per game, where you go wrong most, whether you convert won positions, how you play when short on time, and the top 3 things to work on). Every mistake is described in words, for example "you went from clearly better to losing", rather than only as a win-percentage number.
 - **Dashboard:**
   - summary cards: total mistakes, average accuracy and W/D/L, weakest phase (errors per 100 of your moves), most blunder-prone piece, winning positions converted, endgames held, errors in time trouble, #1 leak
   - slipped wins: games where you reached +1.5, fell below +0.5 for good, and did not win

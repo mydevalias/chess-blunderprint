@@ -36,6 +36,7 @@ const Review = {
     this.moves = moves;
     this.fens = fens;
     this.plies = moves.map((mv, k) => this.classify(mv, k));
+    this.smart = new Map(enrichRecord(rec).mistakes.map((m) => [m.ply, m]));
     this.idx = Math.max(0, Math.min(fens.length - 1, idx || 0));
     this.flipped = false;
     this.variation = null;
@@ -250,11 +251,24 @@ const Review = {
       inaccuracy: 'an inaccuracy', mistake: 'a mistake', miss: 'a missed win', blunder: 'a blunder',
     }[ply.cls];
     let html = `<div class="ex-head"><span class="cicon big ${c.cls}">${c.icon}</span> <span><b>${escapeHtml(name)}</b> is ${verdict}</span><span class="ex-eval">${escapeHtml(evalTxt)}</span></div>`;
-    if (ply.cls !== 'book' && ply.cls !== 'best' && ply.bestSan) {
-      html += `<p>Best was <b class="good-move">${escapeHtml(ply.bestSan)}</b>. Win chance ${ply.winBefore.toFixed(0)}% → ${ply.winAfter.toFixed(0)}% <span class="drop">(−${ply.drop.toFixed(1)}%)</span>.</p>`;
+    const who = ply.mover === this.rec.meta.color ? 'You' : 'Your opponent';
+    if (ply.cls === 'book') {
+      html += `<p class="hint">A normal opening move. The first 3 moves are not checked.</p>`;
+    } else if (ply.cls === 'best' || ply.cls === 'excellent') {
+      html += `<p class="hint">${who === 'You' ? 'You' : 'They'} found the right idea. The position is ${standing(ply.winAfter)} for ${who === 'You' ? 'you' : 'them'}.</p>`;
+    } else if (ply.bestSan) {
+      const lost = ply.drop >= 10 ? `${who} went from <b>${standing(ply.winBefore)}</b> to <b>${standing(ply.winAfter)}</b>.` : 'A small slip.';
+      html += `<p>${lost} Better was <b class="good-move">${escapeHtml(ply.bestSan)}</b> (the green arrow).</p>`;
+      const mk = this.smart && this.smart.get(this.idx - 1);
+      if (mk) {
+        const pat = PATTERNS[mk.pattern];
+        html += `<div class="ex-why"><b>What went wrong: ${escapeHtml(pat.label)}</b>${mk.patternDetail ? ' (' + escapeHtml(mk.patternDetail) + ')' : ''}. ${escapeHtml(pat.why)}
+          <div class="ex-fix"><b>Next time:</b> ${escapeHtml(pat.fix)}</div>
+          ${mk.situations.length ? '<div>' + mk.situations.map((s) => '<span class="sit">' + escapeHtml(SITUATIONS[s].label) + '</span>').join('') + '</div>' : ''}</div>`;
+      }
     }
     if (ply.bestPv && ply.bestPv.length && ply.cls !== 'book') {
-      html += `<div class="ex-sub">Engine line from before ${escapeHtml(ply.san)} (click to play it):</div>
+      html += `<div class="ex-sub">What Stockfish would have played instead (click a move to see it):</div>
         <div class="ex-line">${this.lineHtml(this.fens[this.idx - 1], ply.bestPv, this.idx - 1, -1)}</div>`;
     }
     el.innerHTML = html;

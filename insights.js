@@ -90,7 +90,7 @@ const PATTERNS = {
   },
   'positional': {
     label: 'Positional / strategic',
-    why: 'No direct tactic, but the move made your position clearly worse: a bad plan, a passive piece, a bad trade or a pawn weakness.',
+    why: 'No direct tactic, but the move made your position worse: a weaker plan, a passive piece, a bad trade or a pawn weakness.',
     fix: 'Compare your move with Stockfish\'s on the board. Look at which pieces it activates and what plan it follows.',
   },
 };
@@ -102,7 +102,7 @@ const SITUATIONS = {
   'hasty': { label: 'Moved too fast', why: 'Played much faster than your clock allowed, with time to spare.', fix: 'In sharp positions, spend the time: you had it.' },
   'long-think': { label: 'Long think, still wrong', why: 'Thought for twice your average time per move, and still went wrong.', fix: 'Long thinks pay off with a structured method: candidate moves first, then calculate each one.' },
   'when-winning': { label: 'Let up when winning', why: 'Made the mistake from a clearly winning position (win chance 70% or more).', fix: 'When you are winning, look for the opponent\'s counterplay before you go for more.' },
-  'after-mistake': { label: 'Right after another mistake (tilt)', why: 'Came within two moves of a previous mistake.', fix: 'After a mistake, stop and reset: re-evaluate the position as it is now, not as you hoped it would be.' },
+  'after-mistake': { label: 'Right after another mistake (tilt)', why: 'Came within two moves of an earlier mistake or blunder, often while still upset about it.', fix: 'After a mistake, stop and reset: re-evaluate the position as it is now, not as you hoped it would be.' },
   'already-lost': { label: 'Position already bad', why: 'Your win chance was 25% or less before the move.', fix: 'These matter least. Find the moves that make the position hardest to play for the opponent.' },
 };
 
@@ -389,7 +389,8 @@ function enrichRecord(rec) {
     }
     if (m.winBefore >= 70) situations.push('when-winning');
     if (m.winBefore <= 25) situations.push('already-lost');
-    const prev = flagged[idx - 1];
+    // Tilt: a real mistake or blunder within your previous two moves (small inaccuracies don't count).
+    const prev = flagged.slice(0, idx).reverse().find((p) => p.severity !== 'Inaccuracy');
     if (prev && m.ply - prev.ply <= 4) situations.push('after-mistake');
 
     return { ...m, pattern, patternDetail: detail, situations, clock, playedGain, bestGain };
