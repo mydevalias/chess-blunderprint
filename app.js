@@ -1097,6 +1097,7 @@ async function renderDashboard() {
         <p class="leak-why">${escapeHtml(l.def.why)}</p>
         <p class="leak-fix"><b>Try this:</b> ${escapeHtml(l.def.fix)}</p>
         <div class="chips">${ex}</div>
+        <button class="btn small practice-leak" data-practice="${escapeHtml(l.kind === 'pattern' ? l.key : 'situation:' + l.key)}">Practice this →</button>
       </div>
     </article>`;
   }).join('') : '<p class="hint">Not enough data yet. Patterns show once they repeat across games.</p>';
@@ -1157,6 +1158,7 @@ async function renderDashboard() {
   fill('fSituation', Object.keys(SITUATIONS).filter((s) => mistakes.some((m) => m.situations.includes(s))).map((s) => [s, SITUATIONS[s].label]).concat([['normal', 'Normal conditions']]), 'All situations');
 
   state.allMistakes = mistakes;
+  Practice.updatePanel(mistakes);
   renderTable();
 }
 
@@ -1314,6 +1316,7 @@ function renderBoard(fen, arrows, highlights, orientation, target) {
     }
   }
   for (const h of highlights) {
+    if (h.color === 'dot') continue;
     const [px, py] = pos(h.sq);
     svg += `<rect x="${px}" y="${py}" width="${S}" height="${S}" class="hl-${h.color}"/>`;
   }
@@ -1327,6 +1330,13 @@ function renderBoard(fen, arrows, highlights, orientation, target) {
   for (const [sq, p] of Object.entries(board)) {
     const [px, py] = pos(sq);
     svg += `<text x="${px + S / 2}" y="${py + S * 0.8}" text-anchor="middle" class="pc pc-${p.color}">${GLYPHS[p.type]}\uFE0E</text>`;
+  }
+  for (const h of highlights) {
+    if (h.color !== 'dot') continue;
+    const [px, py] = pos(h.sq);
+    svg += board[h.sq]
+      ? `<circle cx="${px + S / 2}" cy="${py + S / 2}" r="${S / 2 - 3}" class="move-ring"/>`
+      : `<circle cx="${px + S / 2}" cy="${py + S / 2}" r="${S / 7}" class="move-dot"/>`;
   }
   for (const a of arrows) {
     if (!a.uci) continue;
@@ -1510,7 +1520,10 @@ function wire() {
   $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
   Review.wire();
+  Practice.wire();
   $('leaks').addEventListener('click', (e) => {
+    const pr = e.target.closest('[data-practice]');
+    if (pr) { Practice.start(pr.dataset.practice); return; }
     const b = e.target.closest('[data-ex]');
     if (b) openMistake(state.leakExamples[Number(b.dataset.ex)]);
   });

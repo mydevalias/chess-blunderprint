@@ -418,3 +418,36 @@ td.cost small { color: var(--muted); }
 @media (max-width: 720px) {
   .coach-facts, .coach-todo { margin-left: 0; }
 }
+
+/* ---------- practice ---------- */
+.practice-panel { border-color: rgba(76, 175, 125, 0.35); background: linear-gradient(135deg, rgba(76, 175, 125, 0.09), transparent), var(--panel); }
+.practice-row { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; }
+.practice-row h3 { margin-bottom: 4px; }
+.practice-row .hint { max-width: 640px; }
+.practice-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.practice-leak { margin-top: 10px; }
+.px-top-right { display: flex; gap: 8px; align-items: center; }
+.pill.big { font-size: 13px; padding: 5px 12px; }
+.px-body { grid-template-columns: minmax(0, 600px) minmax(300px, 1fr); }
+.px-board { cursor: pointer; user-select: none; }
+.px-prompt { min-height: 220px; }
+.px-type { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 700; }
+.px-game { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.px-task { font-size: 16px; margin: 12px 0; }
+.px-choices { display: flex; gap: 10px; margin: 14px 0; }
+.px-choice { font: 700 18px var(--mono); padding: 12px 22px; min-width: 110px; }
+.px-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.px-hint { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: rgba(62, 142, 247, 0.1); border: 1px solid rgba(62, 142, 247, 0.3); font-size: 14px; }
+.px-fb { margin: 10px 0; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; }
+.px-fb.good { background: rgba(76, 175, 125, 0.12); border: 1px solid rgba(76, 175, 125, 0.4); color: #b9e4c9; }
+.px-fb.bad { background: rgba(239, 83, 80, 0.1); border: 1px solid rgba(239, 83, 80, 0.35); color: #ffc4bf; }
+.px-fb.neutral { background: var(--panel-2); border: 1px solid var(--border); }
+.px-learn { margin-top: 8px; font-size: 14px; }
+.px-pattern { margin-top: 8px; color: var(--muted); }
+.px-done { aspect-ratio: 1; display: grid; place-content: center; text-align: center; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; color: var(--muted); }
+.px-big { font-size: 64px; font-weight: 800; color: var(--text); }
+.hl-sel { fill: rgba(246, 246, 105, 0.55); }
+.hl-blue-hl { fill: rgba(62, 142, 247, 0.55); }
+.move-dot { fill: rgba(20, 20, 20, 0.35); }
+.move-ring { fill: none; stroke: rgba(20, 20, 20, 0.35); stroke-width: 4; }
+@media (max-width: 960px) { .px-body { grid-template-columns: 1fr; } }

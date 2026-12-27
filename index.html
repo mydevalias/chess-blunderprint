@@ -160,6 +160,20 @@
         <div id="leaks" class="leaks"></div>
       </div>
 
+      <div class="panel practice-panel">
+        <div class="practice-row">
+          <div>
+            <h3>Practice your mistakes</h3>
+            <p id="pxInfo" class="hint"></p>
+          </div>
+          <div class="practice-controls">
+            <select id="pxFilter"><option value="">Mixed: all patterns</option></select>
+            <select id="pxCount"><option value="5">5 positions</option><option value="10" selected>10 positions</option><option value="20">20 positions</option></select>
+            <button id="practiceBtn" class="btn primary">Start practice</button>
+          </div>
+        </div>
+      </div>
+
       <div id="slipsPanel" class="panel hidden">
         <div class="table-head"><h3>Wins that got away</h3><span class="hint">Games where you were clearly winning and then let it go. Click one to see the move where it slipped.</span></div>
         <div id="slips" class="chips"></div>
@@ -283,6 +297,30 @@
     </div>
   </div>
 
+  <!-- ============ Practice ============ -->
+  <div id="practice" class="review hidden" role="dialog" aria-modal="true">
+    <div class="review-top">
+      <div>
+        <h2 id="pxTitle">Practice</h2>
+        <div id="pxSub" class="hint"></div>
+      </div>
+      <div class="px-top-right">
+        <span id="pxProgress" class="pill big"></span>
+        <span id="pxScore" class="pill big"></span>
+        <button class="btn" id="pxClose">Close ✕</button>
+      </div>
+    </div>
+    <div class="review-body px-body">
+      <div class="rv-board-col">
+        <div id="pxBoard" class="board rv-board px-board"></div>
+        <div id="pxTurn" class="hint"></div>
+      </div>
+      <div class="rv-side">
+        <div id="pxPrompt" class="rv-explain px-prompt"></div>
+      </div>
+    </div>
+  </div>
+
   <footer>
     Runs in your browser: Stockfish 10 (WebAssembly) and chess.js. Game data comes from the public Chess.com API. Nothing is uploaded.
   </footer>
@@ -290,6 +328,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
   <script src="insights.js"></script>
   <script src="review.js"></script>
+  <script src="practice.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
