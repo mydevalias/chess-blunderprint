@@ -85,6 +85,7 @@
       </div>
 
       <p id="estimate" class="hint estimate"></p>
+      <label class="check"><input type="checkbox" id="maiaToggle"> Also show how hard each mistake was for players at your rating <small class="hint">(uses the Maia-3 model: a 23 MB download, only the first time)</small></label>
 
       <div class="buttons">
         <button id="startBtn" class="btn primary">Start analysis</button>
@@ -176,7 +177,7 @@
 
       <div class="panel">
         <div class="table-head">
-          <h3>Your 100 costliest moves</h3>
+          <h3>Your 100 costliest moves <small id="maiaStatus" class="hint"></small></h3>
           <div class="filters">
             <select id="fSeverity"><option value="">All severities</option><option>Blunder</option><option>Mistake</option><option>Inaccuracy</option></select>
             <select id="fPhase"><option value="">All phases</option><option>Opening</option><option>Middlegame</option><option>Endgame</option></select>
@@ -199,6 +200,7 @@
                 <th>Best</th>
                 <th data-sort="drop" class="sortable" title="How much of your winning chances the move threw away">Cost</th>
                 <th data-sort="pattern" class="sortable">What went wrong</th>
+                <th data-sort="found" class="sortable col-found" title="How many players at your rating find the best move here (Maia-3)">Found by</th>
                 <th>Game</th>
               </tr>
             </thead>
@@ -322,6 +324,7 @@
   <script src="insights.js"></script>
   <script src="review.js"></script>
   <script src="practice.js"></script>
+  <script src="maia.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

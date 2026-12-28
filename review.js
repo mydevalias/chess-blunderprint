@@ -463,10 +463,38 @@ const Review = {
       html += `<div class="ex-sub">How it continues (click a move to see it):</div>
         <div class="ex-line">${this.pvHtml(this.fens[this.idx], after.pv, this.idx)}</div>`;
     }
+    if (Maia.enabled && ply.cls !== 'book') html += '<div id="rvHuman" class="ex-human hint">Checking what players at this level play here…</div>';
     el.innerHTML = html;
     this.bindLine(el);
+    if (Maia.enabled && ply.cls !== 'book') this.fillHuman(ply, this.idx);
     const r = $('rvRetry');
     if (r) r.onclick = () => this.startRetry(this.idx - 1);
+  },
+
+  // Maia: how often players at the mover's rating play the game move and the best move.
+  async fillHuman(ply, idx) {
+    const k = idx - 1;
+    const r = Maia.ratingsOf(this.rec);
+    const elo = r[ply.mover];
+    const oppo = r[ply.mover === 'w' ? 'b' : 'w'];
+    let pred;
+    try { pred = await Maia.predict(this.fens[k], elo, oppo); } catch (e) {
+      const el = $('rvHuman');
+      if (el) el.textContent = 'Maia-3 could not load, so there is no human comparison.';
+      return;
+    }
+    const el = $('rvHuman');
+    if (!el || this.idx !== idx || this.variation || this.retry) return;
+    const pPlayed = Maia.prob(pred, ply.from + ply.to);
+    const pBest = ply.bestUci ? Maia.prob(pred, ply.bestUci) : null;
+    const top = pred.top.map(([u, p]) => escapeHtml(uciToSan(this.fens[k], u)) + ' ' + pct(p)).join(' · ');
+    const who = ply.mover === this.rec.meta.color ? 'you' : 'them';
+    let line = `<b>Players around ${elo}</b> play ${escapeHtml(ply.san)} here ${pct(pPlayed)} of the time.`;
+    if (pBest !== null && ply.bestSan && ply.bestSan !== ply.san) {
+      const diff = difficultyOf(pBest);
+      line += ` ${escapeHtml(ply.bestSan)}: ${pct(pBest)} (${diff.label.toLowerCase()} for ${who}).`;
+    }
+    el.innerHTML = line + `<br>Most common: ${top}`;
   },
 
   renderVariation(evalPos) {

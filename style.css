@@ -205,7 +205,7 @@ tbody tr.selected td { background: rgba(167, 139, 250, 0.1); }
 td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 td small { color: var(--faint); }
 td .detail { display: block; font-size: 12px; color: var(--faint); }
-td.opening { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d6d2cb; }
+td.opening { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d6d2cb; }
 td.cost { white-space: nowrap; }
 .pattern-cell { min-width: 170px; }
 .sit { display: inline-block; font-size: 11.5px; color: var(--muted); margin: 2px 8px 0 0; white-space: nowrap; }
@@ -397,3 +397,13 @@ main { grid-template-columns: minmax(0, 1fr); }
 .ph-none { color: var(--faint); }
 .ex-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .rv-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* human difficulty (Maia) */
+.check { display: flex; align-items: baseline; gap: 8px; font-size: 14px; margin: -4px 0 14px; cursor: pointer; flex-wrap: wrap; }
+.check input { accent-color: var(--accent); }
+table.no-maia .col-found { display: none; }
+.diff-easy { color: #ea8f8b !important; }
+.diff-medium { color: var(--inaccuracy) !important; }
+.diff-hard { color: var(--muted) !important; }
+#maiaStatus { font-weight: 400; margin-left: 8px; }
+.ex-human { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13.5px; }

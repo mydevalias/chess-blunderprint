@@ -44,6 +44,28 @@ Blunderprint downloads your recent Chess.com games, runs Stockfish on every one 
   - click any mistake to see the position on a board, with your move in red, Stockfish's best move in green and the opponent's best reply in amber
 - **Stored games list:** click any stored game to see the dashboard for that game alone, or switch the dashboard to *all stored games for this user*.
 
+
+## Human difficulty (optional, Maia-3)
+
+Tick **"Also show how hard each mistake was…"** under the form to turn this on. It is off by default.
+
+[Maia-3](https://github.com/CSSLab/maia3) is a neural network trained to predict the move a human of a given rating plays. For each mistake it gives:
+
+- **Found by:** how many players at your rating find the best move. It is labelled **Easy** (40% or more), **Medium** (15–40%) or **Hard** (under 15%).
+- **How common your move was** at your rating, and the three most common moves there. These appear in the mistake popup and in the game review.
+
+What it changes:
+
+- **Coach summary:** counts how many serious mistakes were "easy". Most players at your level would have avoided those, so they are the cheapest points to win back.
+- **Practice:** favours positions that players at your level can solve but often miss.
+
+How it runs:
+
+- The model, about 23 MB, comes from Hugging Face. It runs in the browser with ONNX Runtime Web, through [`maia3-js`](https://www.npmjs.com/package/maia3-js) loaded from esm.sh.
+- It downloads once and is then cached. Results are stored with each game.
+- Ratings come from the PGN, clamped to 600–2600.
+- Maia-3 is by the University of Toronto CSSLab, and its code is AGPL-3.0.
+
 ## How mistakes are found
 
 1. The first 6 plies (3 full moves) are skipped.

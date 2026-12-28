@@ -784,6 +784,7 @@ function setRunning(running) {
   $('stopBtn').disabled = !running;
   $('pauseBtn').textContent = 'Pause';
   $('progressWrap').classList.toggle('hidden', !running && !state.run);
+  if (!running && Maia.enabled) setTimeout(renderDashboard, 0);
 }
 
 function setProgress(fraction, text, sub, eta) {
@@ -1160,7 +1161,12 @@ async function renderDashboard() {
 
   state.allMistakes = mistakes;
   Practice.updatePanel(mistakes);
+  Maia.absorb(records);
   renderTable();
+  if ($('startBtn').disabled) return; // analysis still running: Maia runs once it is done (see setRunning)
+  if (Maia.enabled && !Maia.filling && records.some((r) => r.mistakes.some((m) => !Maia.get({ gameUrl: r.meta.url, color: r.meta.color, ply: m.ply })))) {
+    Maia.fill(records, (final) => (final ? renderDashboard() : renderTable()));
+  }
 }
 
 // Plain-language summary at the top of the results.
@@ -1200,6 +1206,16 @@ function renderCoach(ins, records) {
     facts.push(`${Math.round((hasty.count / ins.all.length) * 100)}% of your mistakes were played quickly while you still had time on the clock. Slowing down in sharp positions will help.`);
   }
 
+  // Human difficulty (Maia): mistakes most players at your level would not make are the cheapest to fix.
+  const judged = ins.all.filter((m) => m.severity !== 'Inaccuracy' && Maia.get(m));
+  if (Maia.enabled && judged.length >= 3) {
+    const easy = judged.filter((m) => Maia.get(m).b >= 0.4).length;
+    const hard = judged.filter((m) => Maia.get(m).b < 0.15).length;
+    facts.push((easy
+      ? `<b>${easy} of your ${judged.length} serious mistakes</b> had a best move that most players at your rating find. Those are the cheapest points to win back.`
+      : `None of your ${judged.length} serious mistakes was an easy one: in each, fewer than 40% of players at your rating find the best move.`) +
+      (hard ? ` ${hard} ${hard === 1 ? 'was' : 'were'} hard for anyone at your level, so don't worry about ${hard === 1 ? 'it' : 'them'} much.` : ''));
+  }
   const todo = ins.leaks.slice(0, 3).map((l) => `<li><b>${escapeHtml(l.def.label)}</b>: ${plural(l.count, 'time')} in ${l.games.size} ${l.games.size === 1 ? 'game' : 'games'}. ${escapeHtml(l.def.fix)}</li>`);
 
   el.innerHTML = `
@@ -1243,7 +1259,8 @@ function renderTable() {
   const { key, dir } = state.sort;
   const sevOrder = { Blunder: 0, Mistake: 1, Inaccuracy: 2 };
   const phaseOrder = { Opening: 0, Middlegame: 1, Endgame: 2 };
-  const val = (m) => key === 'severity' ? sevOrder[m.severity] : key === 'phase' ? phaseOrder[m.phase] : key === 'pattern' ? PATTERNS[m.pattern].label : m[key];
+  const found = (m) => { const d = Maia.get(m); return d ? d.b : -1; };
+  const val = (m) => key === 'severity' ? sevOrder[m.severity] : key === 'phase' ? phaseOrder[m.phase] : key === 'pattern' ? PATTERNS[m.pattern].label : key === 'found' ? found(m) : m[key];
   top.sort((a, b) => {
     const va = val(a), vb = val(b);
     if (va < vb) return -dir;
@@ -1257,6 +1274,14 @@ function renderTable() {
   });
 
   state.tableRows = top;
+  $('mistakeTable').classList.toggle('no-maia', !Maia.enabled);
+  const foundCell = (m) => {
+    if (!Maia.enabled) return '<td class="col-found"></td>';
+    const d = Maia.get(m);
+    if (!d) return '<td class="col-found num"><small>…</small></td>';
+    const diff = difficultyOf(d.b);
+    return `<td class="col-found num" title="${pct(d.b)} of players around ${d.elo} find ${escapeHtml(m.bestSan || '')}; ${pct(d.p)} play ${escapeHtml(m.san)}"><b>${pct(d.b)}</b><small class="detail diff-${diff.key}">${diff.label}</small></td>`;
+  };
   $('tableEmpty').classList.toggle('hidden', top.length > 0);
   $('mistakeTable').querySelector('tbody').innerHTML = top.map((m, idx) => `
     <tr data-idx="${idx}" tabindex="0">
@@ -1269,6 +1294,7 @@ function renderTable() {
       <td class="move good-move">${escapeHtml(m.bestSan || '–')}</td>
       <td class="cost"><b>−${m.drop.toFixed(0)}%</b><small class="detail">${escapeHtml(swingText(m.winBefore, m.winAfter))}</small></td>
       <td class="pattern-cell">${escapeHtml(PATTERNS[m.pattern].label)}${m.patternDetail ? '<small class="detail">' + escapeHtml(m.patternDetail) + '</small>' : ''}${m.situations.map((s) => `<span class="sit">${escapeHtml(SITUATIONS[s].label)}</span>`).join('')}</td>
+      ${foundCell(m)}
       <td>${/^https?:/.test(m.gameUrl) ? `<a href="${escapeHtml(m.gameUrl)}" target="_blank" rel="noopener" class="game-link">Open ↗</a>` : '–'}</td>
     </tr>`).join('');
 }
@@ -1406,6 +1432,8 @@ function openMistake(m) {
     row('What it did', `You went from <b>${standing(m.winBefore)}</b> to <b>${standing(m.winAfter)}</b>. This ${m.severity.toLowerCase()} ${SEVERITY_PLAIN[m.severity]} <b class="drop">(−${m.drop.toFixed(0)}% winning chances)</b>.`) +
     (m.pattern ? row('Pattern', '<b>' + escapeHtml(PATTERNS[m.pattern].label) + '</b>' + (m.patternDetail ? ' · ' + escapeHtml(m.patternDetail) : '') +
       '<p class="why">' + escapeHtml(PATTERNS[m.pattern].why) + '</p><p class="why"><b>Fix:</b> ' + escapeHtml(PATTERNS[m.pattern].fix) + '</p>') : '') +
+    (Maia.get(m) ? row('How hard', Maia.sentence(Maia.get(m), m.bestSan, m.san) +
+      (Maia.get(m).t.length ? '<p class="why">Most common at this level: ' + Maia.get(m).t.map(([u, p]) => escapeHtml(uciToSan(m.fenBefore, u)) + ' ' + pct(p)).join(' · ') + '</p>' : '')) : '') +
     (m.situations && m.situations.length ? row('Situation', m.situations.map((s) => '<span class="sit">' + escapeHtml(SITUATIONS[s].label) + '</span>').join(' ')) : '') +
     (m.clock ? row('Clock', formatDuration(m.clock.before) + ' left · spent ' + m.clock.spent.toFixed(1) + 's (could afford ~' + m.clock.afford.toFixed(1) + 's)') : '') +
     row('Phase', m.phase + ' (move ' + startNum + ')') +
@@ -1431,6 +1459,12 @@ function closeModal() {
 // ---------------------------------------------------------------- wiring
 
 function wire() {
+  $('maiaToggle').checked = Maia.enabled;
+  $('maiaToggle').addEventListener('change', (e) => {
+    Maia.setEnabled(e.target.checked);
+    if (!e.target.checked) setMaiaStatus('');
+    renderDashboard();
+  });
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
     document.querySelectorAll('.tab-body').forEach((b) => b.classList.toggle('hidden', b.dataset.body !== t.dataset.tab));

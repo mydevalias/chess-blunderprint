@@ -62,12 +62,21 @@ function shuffle(a) {
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // Weighted sampling without replacement, at most `perPattern` items of one pattern.
+// With Maia data: favour positions a player at your level can solve but often misses.
+function humanWeight(m) {
+  const d = typeof Maia !== 'undefined' && Maia.enabled ? Maia.get(m) : null;
+  if (!d || d.b === null) return 1;
+  if (d.b < 0.05) return 0.5;   // almost nobody finds it: frustrating
+  if (d.b <= 0.6) return 1.6;   // the sweet spot
+  return 1.1;
+}
+
 function sampleMistakes(pool, n, perPattern) {
   const left = pool.slice();
   const out = [];
   const used = {};
   while (out.length < n && left.length) {
-    const weights = left.map((m) => (used[m.pattern] >= perPattern ? 0 : Math.max(5, m.drop)));
+    const weights = left.map((m) => (used[m.pattern] >= perPattern ? 0 : Math.max(5, m.drop) * humanWeight(m)));
     const total = weights.reduce((a, b) => a + b, 0);
     if (total === 0) break;
     let r = Math.random() * total;
