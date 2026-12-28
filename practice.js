@@ -100,6 +100,69 @@ function sampleMistakes(pool, n, perPattern) {
   return out;
 }
 
+// Click a piece then a square, or drag the piece. `owner` provides boardState() ->
+// { fen, orient, side, canMove }, a `selected` square, drawBoard(hideSquare) and onSquare(sq).
+function attachBoardInput(board, owner) {
+  let drag = null;
+  const squareAt = (x, y) => {
+    const svg = board.querySelector('svg');
+    const st = owner.boardState();
+    if (!svg || !st) return null;
+    const r = svg.getBoundingClientRect();
+    const fx = Math.floor(((x - r.left) / r.width) * 8);
+    const ry = Math.floor(((y - r.top) / r.height) * 8);
+    if (fx < 0 || fx > 7 || ry < 0 || ry > 7) return null;
+    const flip = st.orient === 'b';
+    return xySq(flip ? 7 - fx : fx, flip ? ry : 7 - ry);
+  };
+  const endDrag = () => { if (drag && drag.ghost) drag.ghost.remove(); drag = null; };
+  board.addEventListener('pointerdown', (e) => {
+    const st = owner.boardState();
+    const sq = squareAt(e.clientX, e.clientY);
+    if (!sq || !st) return;
+    const chess = st.canMove ? new Chess(st.fen) : null;
+    const p = chess && chess.get(sq);
+    // A piece of yours that isn't a capture target of the selected piece: pick it up.
+    const isTarget = chess && owner.selected && chess.moves({ square: owner.selected, verbose: true }).some((m) => m.to === sq);
+    if (p && p.color === st.side && !isTarget) {
+      e.preventDefault();
+      owner.selected = sq;
+      owner.drawBoard();
+      const size = board.querySelector('svg').getBoundingClientRect().width / 8;
+      drag = { from: sq, piece: p, x: e.clientX, y: e.clientY, size, ghost: null };
+      board.setPointerCapture(e.pointerId);
+      return;
+    }
+    owner.onSquare(sq);
+  });
+  board.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+      const g = document.createElement('div');
+      g.className = 'px-ghost pc-' + drag.piece.color;
+      g.textContent = GLYPHS[drag.piece.type] + '\uFE0E';
+      g.style.fontSize = drag.size * 0.8 + 'px';
+      g.style.width = g.style.height = drag.size + 'px';
+      document.body.appendChild(g);
+      drag.ghost = g;
+      owner.drawBoard(drag.from);
+    }
+    drag.ghost.style.left = e.clientX - drag.size / 2 + 'px';
+    drag.ghost.style.top = e.clientY - drag.size / 2 + 'px';
+  });
+  board.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    const moved = !!drag.ghost;
+    const from = drag.from;
+    endDrag();
+    const sq = squareAt(e.clientX, e.clientY);
+    if (moved && sq && sq !== from) owner.onSquare(sq);
+    else owner.drawBoard();
+  });
+  board.addEventListener('pointercancel', () => { endDrag(); owner.drawBoard(); });
+}
+
 const Practice = {
   items: [],
   i: 0,
@@ -617,7 +680,7 @@ const Practice = {
   wire() {
     $('pxClose').addEventListener('click', () => this.close());
     $('practiceBtn').addEventListener('click', () => this.start($('pxFilter').value));
-    this.wireBoard();
+    attachBoardInput($('pxBoard'), this);
     $('pxPrevEx').addEventListener('click', () => this.go(-1));
     $('pxNextEx').addEventListener('click', () => this.go(1));
     $('pxFirst').addEventListener('click', () => this.step('first'));
@@ -646,67 +709,10 @@ const Practice = {
     });
   },
 
-  // Click a piece then a square, or drag the piece.
-  wireBoard() {
-    const board = $('pxBoard');
-    let drag = null;
-    const squareAt = (x, y) => {
-      const svg = board.querySelector('svg');
-      if (!svg || !this.cur) return null;
-      const r = svg.getBoundingClientRect();
-      const fx = Math.floor(((x - r.left) / r.width) * 8);
-      const ry = Math.floor(((y - r.top) / r.height) * 8);
-      if (fx < 0 || fx > 7 || ry < 0 || ry > 7) return null;
-      const flip = this.cur.orient === 'b';
-      return xySq(flip ? 7 - fx : fx, flip ? ry : 7 - ry);
-    };
-    const endDrag = () => { if (drag && drag.ghost) drag.ghost.remove(); drag = null; };
-    board.addEventListener('pointerdown', (e) => {
-      const c = this.cur;
-      const sq = squareAt(e.clientX, e.clientY);
-      if (!sq || !c) return;
-      const canMove = !c.done && c.type !== 'choice' && !this.busy && this.live();
-      const p = canMove ? new Chess(c.fen).get(sq) : null;
-      // A piece of yours that isn't a capture target of the selected piece: pick it up.
-      const isTarget = this.selected && new Chess(c.fen).moves({ square: this.selected, verbose: true }).some((m) => m.to === sq);
-      if (p && p.color === c.side && !isTarget) {
-        e.preventDefault();
-        this.selected = sq;
-        this.drawBoard();
-        const size = board.querySelector('svg').getBoundingClientRect().width / 8;
-        drag = { from: sq, x: e.clientX, y: e.clientY, size, ghost: null };
-        board.setPointerCapture(e.pointerId);
-        return;
-      }
-      this.onSquare(sq);
-    });
-    board.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      if (!drag.ghost) {
-        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
-        const p = new Chess(this.cur.fen).get(drag.from);
-        const g = document.createElement('div');
-        g.className = 'px-ghost pc-' + p.color;
-        g.textContent = GLYPHS[p.type] + '\uFE0E';
-        g.style.fontSize = drag.size * 0.8 + 'px';
-        g.style.width = g.style.height = drag.size + 'px';
-        document.body.appendChild(g);
-        drag.ghost = g;
-        this.drawBoard(drag.from);
-      }
-      drag.ghost.style.left = e.clientX - drag.size / 2 + 'px';
-      drag.ghost.style.top = e.clientY - drag.size / 2 + 'px';
-    });
-    board.addEventListener('pointerup', (e) => {
-      if (!drag) return;
-      const moved = !!drag.ghost;
-      const from = drag.from;
-      endDrag();
-      const sq = squareAt(e.clientX, e.clientY);
-      if (moved && sq && sq !== from) this.onSquare(sq);
-      else this.drawBoard();
-    });
-    board.addEventListener('pointercancel', () => { endDrag(); this.drawBoard(); });
+  // What the shared board input needs to know (see attachBoardInput).
+  boardState() {
+    const c = this.cur;
+    return c && { fen: c.fen, orient: c.orient, side: c.side, canMove: !c.done && c.type !== 'choice' && !this.busy && this.live() };
   },
 
   // Called by the dashboard so the practice panel shows what can be practiced.

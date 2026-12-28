@@ -46,6 +46,22 @@ Blunderprint downloads your recent Chess.com games, runs Stockfish on every one 
 - **Stored games list:** click any stored game to see the dashboard for that game alone, or switch the dashboard to *all stored games for this user*.
 
 
+## Puzzles
+
+The **Puzzles** tab serves puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0, public domain).
+
+- **Difficulty:** *Easier*, *Normal* or *Harder* serve puzzles 200 points below, at, or 200 above your puzzle rating. You can also type a rating.
+- **Puzzle rating:** starts at the average rating in your analyzed games, or 1200 without one. It goes up when you solve and down when you miss (a simple Elo update). Solving with a hint leaves it unchanged. Rating, streak and the puzzles you've seen are stored in the browser.
+- **Themes:** mates, forks, pins and skewers, loose pieces, discovered attacks, and more. *Your weak spots* picks the themes that match your most costly mistake patterns from the analysis (for example *Allowed a fork* → fork puzzles).
+- **How it plays:** the opponent's move is played first, then you find the rest. Any mating move counts. Drag or click to move. ◀ ▶ replay the moves, `h` hint, `s` solution, Enter for the next puzzle.
+
+The puzzles are split by rating into `puzzles/0500.json` … `puzzles/2700.json`. There are 300 puzzles per 100 points, about 40 KB a file, and only the band you play is downloaded. To rebuild them:
+
+```bash
+curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | head -n 1000000 > sample.csv
+node tools/build-puzzles.js sample.csv
+```
+
 ## Human difficulty (optional, Maia-3)
 
 Tick **"Also show how hard each mistake was…"** under the form to turn this on. It is off by default.
@@ -157,6 +173,11 @@ style.css     dark, responsive styles
 app.js        Chess.com API, UCI wrapper, analysis, storage, dashboard, board
 insights.js   smart mistake patterns, situations, game-level signals, leak ranking
 review.js     move-by-move game review (eval bar, graph, classifications)
+practice.js   exercises from your own mistakes; shared drag-and-drop board input
+puzzles.js    Puzzles tab: rating, themes, weak spots
+maia.js       optional human difficulty (Maia-3)
+puzzles/      Lichess puzzles by rating band, plus index.json
+tools/        build-puzzles.js (makes puzzles/ from the Lichess CSV)
 worker.js     starts Stockfish in a Web Worker
 lib/          Stockfish 10 (niklasf/stockfish.js, GPLv3)
   stockfish.wasm.js, stockfish.wasm   WebAssembly build (used by default)
@@ -174,5 +195,7 @@ chess.js 0.10.3 loads from cdnjs. If the local worker can't start, app.js builds
 - Stored games are kept per game URL and side. A game stored at a lower depth than the current setting is analyzed again.
 
 ## License
+
+The puzzles come from the Lichess puzzle database, released under CC0.
 
 Stockfish is GPLv3. That covers the files in `lib/` and, when they are distributed together, the project as a whole.

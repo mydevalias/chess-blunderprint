@@ -1161,6 +1161,7 @@ async function renderDashboard() {
 
   state.allMistakes = mistakes;
   Practice.updatePanel(mistakes);
+  Puzzles.updatePanel(mistakes, records);
   Maia.absorb(records);
   renderTable();
   if ($('startBtn').disabled) return; // analysis still running: Maia runs once it is done (see setRunning)
@@ -1469,6 +1470,7 @@ function wire() {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
     document.querySelectorAll('.tab-body').forEach((b) => b.classList.toggle('hidden', b.dataset.body !== t.dataset.tab));
     $('startBtn').textContent = t.dataset.tab === 'single' ? 'Analyze game' : 'Start analysis';
+    document.querySelector('.controls').classList.toggle('mode-puzzles', t.dataset.tab === 'puzzles');
   }));
 
   $('startBtn').addEventListener('click', start);
@@ -1557,6 +1559,7 @@ function wire() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
   Review.wire();
   Practice.wire();
+  Puzzles.wire();
   $('leaks').addEventListener('click', (e) => {
     const pr = e.target.closest('[data-practice]');
     if (pr) { Practice.start(pr.dataset.practice); return; }

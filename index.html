@@ -30,6 +30,7 @@
       <div class="tabs" role="tablist">
         <button class="tab active" data-tab="recent" role="tab">Recent games</button>
         <button class="tab" data-tab="single" role="tab">Single game</button>
+        <button class="tab" data-tab="puzzles" role="tab">Puzzles</button>
       </div>
 
       <div class="field-row">
@@ -82,6 +83,30 @@
           </label>
           <p class="hint grow">A link is looked up in that username's monthly archives, newest first, so the username has to be one of the two players. A pasted PGN needs no lookup. A full game review opens when the analysis is done.</p>
         </div>
+      </div>
+
+      <div class="tab-body hidden" data-body="puzzles">
+        <div class="field-row">
+          <label class="field small">
+            <span>Difficulty</span>
+            <select id="pzLevel">
+              <option value="-200">Easier</option>
+              <option value="0" selected>Normal</option>
+              <option value="200">Harder</option>
+            </select>
+          </label>
+          <label class="field small">
+            <span>Your puzzle rating</span>
+            <input id="pzRating" type="number" min="400" max="3000" step="50">
+          </label>
+          <label class="field grow">
+            <span>Theme</span>
+            <select id="pzTheme"></select>
+          </label>
+        </div>
+        <p id="pzInfo" class="hint"></p>
+        <div class="buttons"><button id="pzStart" class="btn primary">Start puzzles</button></div>
+        <p class="hint pz-credit">Puzzles from the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> (CC0). Only the rating range you play is downloaded.</p>
       </div>
 
       <p id="estimate" class="hint estimate"></p>
@@ -328,6 +353,40 @@
     </div>
   </div>
 
+  <!-- ============ Puzzles ============ -->
+  <div id="puzzle" class="review hidden" role="dialog" aria-modal="true">
+    <div class="review-top">
+      <div>
+        <h2>Puzzles</h2>
+        <div id="pzSub" class="hint"></div>
+      </div>
+      <div class="px-top-right">
+        <span id="pzRatingPill" class="pill big"></span>
+        <span id="pzStreak" class="pill big"></span>
+        <button class="btn" id="pzClose">Close ✕</button>
+      </div>
+    </div>
+    <div class="review-body px-body">
+      <div class="rv-board-col">
+        <div id="pzBoard" class="board rv-board px-board"></div>
+        <div id="pzTurn" class="hint"></div>
+        <div class="px-nav">
+          <div class="px-nav-btns">
+            <button class="btn" id="pzFirst" title="First (↑)">⏮</button>
+            <button class="btn" id="pzBack" title="Back (←)">◀</button>
+            <button class="btn" id="pzFwd" title="Forward (→)">▶</button>
+            <button class="btn" id="pzLast" title="Latest (↓)">⏭</button>
+          </div>
+          <div id="pzMoves" class="px-moves"></div>
+          <div class="hint px-keys">Drag or click to move · ← → step · h hint · s solution · Enter next puzzle</div>
+        </div>
+      </div>
+      <div class="rv-side">
+        <div id="pzPrompt" class="rv-explain px-prompt"></div>
+      </div>
+    </div>
+  </div>
+
   <footer>
     Runs in your browser: Stockfish 10 (WebAssembly) and chess.js. Game data comes from the public Chess.com API. Nothing is uploaded.
   </footer>
@@ -337,6 +396,7 @@
   <script src="review.js"></script>
   <script src="practice.js"></script>
   <script src="maia.js"></script>
+  <script src="puzzles.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
