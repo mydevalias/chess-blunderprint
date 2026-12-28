@@ -340,7 +340,24 @@ circle.c-inaccuracy { fill: #d9b63a; } circle.c-mistake { fill: #e8913a; } circl
 .px-top-right { display: flex; gap: 12px; align-items: center; }
 .pill.big { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .px-body { grid-template-columns: minmax(0, 580px) minmax(300px, 1fr); }
-.px-board { cursor: pointer; user-select: none; }
+.px-board { cursor: pointer; user-select: none; touch-action: none; }
+.hl-last { fill: rgba(196, 181, 253, 0.3); }
+.px-ghost { position: fixed; z-index: 1000; pointer-events: none; display: grid; place-items: center; line-height: 1;
+  font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols 2", "Arial Unicode MS", sans-serif; }
+.px-ghost.pc-w { color: #fafafa; -webkit-text-stroke: 1px #222; }
+.px-ghost.pc-b { color: #222; -webkit-text-stroke: 0.6px #f2f2f2; }
+.px-nav { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.px-nav-btns { display: flex; gap: 6px; }
+.px-nav-btns .btn { min-width: 44px; padding: 6px 10px; }
+.px-moves { display: flex; flex-wrap: wrap; gap: 4px; }
+.px-mv { font: 500 13px var(--mono); background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 3px 7px; cursor: pointer; }
+.px-mv:hover { color: var(--text); }
+.px-sep { font-size: 12px; color: var(--accent); align-self: center; padding: 0 2px; }
+.px-mv.k-you { color: #cdbff7; }
+.px-mv.k-reply { color: var(--text); }
+.px-mv.k-solution { color: #cdbff7; font-style: italic; }
+.px-mv.cur { border-color: var(--accent); color: var(--text); background: rgba(167, 139, 250, 0.18); }
+.px-keys { font-size: 12px; }
 .px-prompt { min-height: 200px; }
 .px-type { font-size: 13px; color: var(--accent); font-weight: 600; }
 .px-game { color: var(--faint); font-size: 12.5px; margin-top: 2px; }
@@ -372,6 +389,10 @@ circle.c-inaccuracy { fill: #d9b63a; } circle.c-mistake { fill: #e8913a; } circl
   .top-inner, main { padding-left: 16px; padding-right: 16px; }
   .modal-body { grid-template-columns: 1fr; }
   .btn.danger-outline { margin-left: 0; }
+  #practice .review-top { flex-direction: column; }
+  .px-top-right { width: 100%; gap: 8px; flex-wrap: wrap; }
+  .px-top-right #pxClose { margin-left: auto; }
+  .px-keys { display: none; }
 }
 .lib-right { display: inline-flex; gap: 12px; align-items: center; }
 .lib-right .danger-outline { margin-left: 0; }

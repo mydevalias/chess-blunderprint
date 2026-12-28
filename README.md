@@ -35,6 +35,7 @@ Blunderprint downloads your recent Chess.com games, runs Stockfish on every one 
   - *Which move is better?*: your game move against Stockfish's.
 
   Answers are checked live by Stockfish, so any move that holds up is accepted. Positions that were already lost, and small slips where several moves were about equally good, are not turned into exercises. They are habits, covered by the advice cards. A leak card's *Practice this* button drills just that pattern.
+  Moving around: drag or click pieces. ◀ ▶ (or the arrow keys) step through the last few moves of the game before the exercise, the moves you played, and, once it is over, the full engine line. *Previous* / *Next* move between positions, which keep their state. Keys: `h` hint, `s` solution, `n` / `p` next / previous position, Enter to continue.
 - **Plain-language feedback:** a coach summary (how many serious mistakes per game, where you go wrong most, whether you convert won positions, how you play when short on time, and the top 3 things to work on). Every mistake is described in words, for example "you went from clearly better to losing", rather than only as a win-percentage number.
 - **Dashboard:**
   - summary cards: total mistakes, average accuracy and W/D/L, weakest phase (errors per 100 of your moves), most blunder-prone piece, winning positions converted, endgames held, errors in time trouble, #1 leak

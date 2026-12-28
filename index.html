@@ -300,7 +300,9 @@
         <div id="pxSub" class="hint"></div>
       </div>
       <div class="px-top-right">
+        <button class="btn small" id="pxPrevEx" title="Previous position (p)">‹ Previous</button>
         <span id="pxProgress" class="pill big"></span>
+        <button class="btn small" id="pxNextEx" title="Next position (n)">Next ›</button>
         <span id="pxScore" class="pill big"></span>
         <button class="btn" id="pxClose">Close ✕</button>
       </div>
@@ -309,6 +311,16 @@
       <div class="rv-board-col">
         <div id="pxBoard" class="board rv-board px-board"></div>
         <div id="pxTurn" class="hint"></div>
+        <div id="pxNav" class="px-nav hidden">
+          <div class="px-nav-btns">
+            <button class="btn" id="pxFirst" title="First (↑)">⏮</button>
+            <button class="btn" id="pxBack" title="Back (←)">◀</button>
+            <button class="btn" id="pxFwd" title="Forward (→)">▶</button>
+            <button class="btn" id="pxLast" title="Latest (↓)">⏭</button>
+          </div>
+          <div id="pxMoves" class="px-moves"></div>
+          <div class="hint px-keys">Drag or click to move · ← → step · h hint · s solution · n / p next / previous position</div>
+        </div>
       </div>
       <div class="rv-side">
         <div id="pxPrompt" class="rv-explain px-prompt"></div>

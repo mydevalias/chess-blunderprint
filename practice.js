@@ -61,6 +61,17 @@ function shuffle(a) {
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+// "18. Nf3" or "18… Nc6", from the position before the move.
+function moveLabel(fenBefore, san) {
+  const parts = fenBefore.split(' ');
+  return parts[5] + (parts[1] === 'w' ? '. ' : '… ') + san;
+}
+
+// Same position, ignoring the move counters.
+function samePosition(a, b) {
+  return a.split(' ').slice(0, 4).join(' ') === b.split(' ').slice(0, 4).join(' ');
+}
+
 // Weighted sampling without replacement, at most `perPattern` items of one pattern.
 // With Maia data: favour positions a player at your level can solve but often misses.
 function humanWeight(m) {
@@ -154,29 +165,106 @@ const Practice = {
 
   // ----------------------------------------------------------------- one exercise
 
+  // Each exercise keeps its own state, so going back to an earlier one shows it as you left it.
   async show() {
     const item = this.items[this.i];
+    this.renderNav();
     if (!item) return this.renderSummary();
+    this.selected = null;
+    if (!item.state) item.state = await this.freshState(item);
+    if (this.items[this.i] !== item) return;   // moved on while the game was loading
+    this.cur = item.state;
+    this.renderScore();
+    this.drawBoard();
+    this.renderPrompt();
+    if (!this.cur.done && this.cur.type !== 'choice' && !this.cur.bestNow) await this.refreshBest();
+  },
+
+  async freshState(item) {
     const { m, type } = item;
     const color = m.color;
     const opp = color === 'w' ? 'b' : 'w';
-    this.selected = null;
-    this.cur = {
+    const startFen = type === 'spot-threat' ? m.fenAfter : m.fenBefore;
+    // The last few moves of the game, so you can see how the position came about.
+    const history = [];
+    try {
+      const rec = await Store.get(m.gameUrl + '#' + m.color);
+      if (rec && rec.pgn) {
+        const { moves, fens } = positionsOf(rec.pgn);
+        const end = type === 'spot-threat' ? m.ply + 1 : m.ply;
+        if (fens[end] && samePosition(fens[end], startFen)) {
+          for (let k = Math.max(0, end - 4); k <= end; k++) {
+            const mv = moves[k - 1];
+            history.push({ fen: fens[k], uci: k > 0 ? mv.from + mv.to : null, label: k > 0 ? moveLabel(fens[k - 1], mv.san) : null, kind: 'game' });
+          }
+        }
+      }
+    } catch (e) { /* no game context, that's fine */ }
+    if (!history.length) history.push({ fen: startFen, uci: null, label: null, kind: 'game' });
+    const startIdx = history.length - 1;
+    history[startIdx].start = true;
+    return {
       item, type, attempts: 0, hints: 0, done: false,
-      fen: type === 'spot-threat' ? m.fenAfter : m.fenBefore,
+      fen: startFen,
       side: type === 'spot-threat' ? opp : color,       // who the user plays
       orient: type === 'spot-threat' ? opp : color,
       movesLeft: m.pattern === 'missed-mate' ? 6 : m.pattern === 'missed-tactic' ? 2 : 1,
       line: [],
       arrows: [],
+      arrowsAt: null,   // history index the arrows belong to (null: the latest position)
       marks: [],
       bestNow: null,
+      history,
+      startIdx,
+      view: startIdx,
     };
-    $('pxProgress').textContent = `${this.i + 1} / ${this.items.length}`;
-    this.renderScore();
+  },
+
+  live() { return this.cur && this.cur.view === this.cur.history.length - 1; },
+
+  addMove(fenBefore, r, fenAfter, kind) {
+    const c = this.cur;
+    c.history.push({ fen: fenAfter, uci: r.from + r.to, label: moveLabel(fenBefore, r.san), kind });
+    c.view = c.history.length - 1;
+  },
+
+  // Adds the engine's line after the current position, to step through with ▶.
+  addSolution(fen, moves) {
+    const c = this.cur;
+    const chess = new Chess(fen);
+    for (const mv of moves.slice(0, 8)) {
+      const before = chess.fen();
+      const r = chess.move(typeof mv === 'string' && /^[a-h][1-8][a-h][1-8]/.test(mv) ? uciToMove(mv) : mv, { sloppy: true });
+      if (!r) break;
+      c.history.push({ fen: chess.fen(), uci: r.from + r.to, label: moveLabel(before, r.san), kind: 'solution' });
+    }
+  },
+
+  step(where) {
+    const c = this.cur;
+    if (!c || this.busy) return;
+    const last = c.history.length - 1;
+    const to = { first: 0, prev: c.view - 1, next: c.view + 1, last }[where];
+    if (to === undefined || to < 0 || to > last || to === c.view) return;
+    c.view = to;
+    this.selected = null;
     this.drawBoard();
-    this.renderPrompt();
-    if (type !== 'choice') await this.refreshBest();
+  },
+
+  go(delta) {
+    if (this.busy) return;
+    const to = this.i + delta;
+    if (to < 0 || to > this.items.length) return;
+    this.i = to;
+    this.show();
+  },
+
+  renderNav() {
+    const n = this.items.length;
+    $('pxProgress').textContent = this.i < n ? `${this.i + 1} / ${n}` : 'Results';
+    $('pxPrevEx').disabled = this.i === 0;
+    $('pxNextEx').disabled = this.i >= n;
+    $('pxNextEx').textContent = this.i === n - 1 ? 'Results ›' : 'Next ›';
   },
 
   // Live engine eval of the current position, from the user's side.
@@ -189,7 +277,8 @@ const Practice = {
 
   renderPrompt(feedback) {
     const c = this.cur;
-    if (feedback === undefined && !c.done) feedback = c.lastFb || '';
+    if (feedback === undefined) feedback = c.lastFb || '';
+    else c.lastFb = feedback;   // kept, so the exercise looks the same when you come back to it
     const m = c.item.m;
     const t = EXERCISE_TYPES[c.type];
     const who = c.side === 'w' ? 'White' : 'Black';
@@ -206,8 +295,8 @@ const Practice = {
     };
     let html = `<div class="px-type">${t.title}</div><div class="px-game">${game}</div><p class="px-task">${tasks[c.type]}</p>`;
     if (c.type === 'choice' && !c.done) {
-      const options = shuffle([m.san, m.bestSan].filter((v, i, a) => v && a.indexOf(v) === i));
-      html += `<div class="px-choices">${options.map((o) => `<button class="btn px-choice" data-san="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}</div>`;
+      if (!c.options) c.options = shuffle([m.san, m.bestSan].filter((v, i, a) => v && a.indexOf(v) === i));
+      html += `<div class="px-choices">${c.options.map((o) => `<button class="btn px-choice" data-san="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}</div>`;
     }
     if (feedback) html += feedback;
     if (!c.done) {
@@ -220,7 +309,9 @@ const Practice = {
     } else {
       html += `<div class="px-learn">${this.lessonHtml()}</div>
         <div class="px-actions"><button class="btn primary" id="pxNext">${this.i + 1 < this.items.length ? 'Next position →' : 'See results'}</button>
+        <button class="btn small" id="pxRetry">Try again</button>
         <button class="btn small" id="pxReview">Open in game review</button></div>`;
+      if (c.history.length - 1 > c.startIdx) html += '<p class="hint px-keys">Use ◀ ▶ under the board (or the arrow keys) to replay the moves.</p>';
     }
     this.setPrompt(html);
   },
@@ -259,6 +350,7 @@ const Practice = {
     on('pxShow', () => this.reveal());
     on('pxSkip', () => { this.record('skipped'); this.next(); });
     on('pxNext', () => this.next());
+    on('pxRetry', () => this.retry());
     on('pxReview', async () => {
       const m = this.cur.item.m;
       const rec = await Store.get(m.gameUrl + '#' + m.color);
@@ -281,13 +373,28 @@ const Practice = {
 
   reveal() {
     const c = this.cur;
-    const best = c.type === 'choice' ? c.item.m.bestUci : c.bestNow && c.bestNow.bestMove;
+    const m = c.item.m;
+    c.view = c.history.length - 1;
+    let best, line;
+    if (c.type === 'choice') {
+      best = m.bestUci;
+      line = m.bestLine && m.bestLine.length ? m.bestLine : [best];
+    } else {
+      best = c.bestNow && c.bestNow.bestMove;
+      line = c.bestNow && c.bestNow.pv && c.bestNow.pv.length ? c.bestNow.pv : [best];
+    }
     c.arrows = best ? [{ uci: best, color: 'green' }] : [];
-    if (c.type !== 'spot-threat' && c.line.length === 0) c.arrows.push({ uci: c.item.m.from + c.item.m.to, color: 'red' });
+    if (c.type !== 'spot-threat' && c.line.length === 0) c.arrows.push({ uci: m.from + m.to, color: 'red' });
+    c.arrowsAt = c.history.length - 1;
     c.done = true;
+    c.marks = [];
     this.record('shown');
+    if (best) this.addSolution(c.fen, line.filter(Boolean));
     this.drawBoard();
-    this.renderPrompt('<div class="px-fb neutral">Here is the solution (purple arrow).</div>');
+    const san = best ? uciToSan(c.fen, best) : null;
+    this.renderPrompt(san
+      ? `<div class="px-fb neutral">The best move was <b class="good-move">${escapeHtml(san)}</b> (purple arrow). Press ▶ to play through the line.</div>`
+      : '<div class="px-fb neutral">No solution available for this one.</div>');
   },
 
   choose(san) {
@@ -296,7 +403,9 @@ const Practice = {
     const right = san === m.bestSan;
     c.done = true;
     c.arrows = [{ uci: m.bestUci, color: 'green' }, { uci: m.from + m.to, color: 'red' }];
+    c.arrowsAt = c.history.length - 1;
     this.record(right ? 'solved' : 'missed');
+    this.addSolution(c.fen, m.bestLine && m.bestLine.length ? m.bestLine : [m.bestUci]);
     this.drawBoard();
     this.renderPrompt(right
       ? `<div class="px-fb good">✓ Right: <b>${escapeHtml(m.bestSan)}</b> is better.</div>`
@@ -308,6 +417,7 @@ const Practice = {
   onSquare(sq) {
     const c = this.cur;
     if (!c || c.done || c.type === 'choice' || this.busy) return;
+    if (!this.live()) { this.step('last'); return; }   // looking at an earlier move: come back first
     const chess = new Chess(c.fen);
     if (this.selected) {
       const moves = chess.moves({ square: this.selected, verbose: true });
@@ -361,6 +471,7 @@ const Practice = {
     // Correct. Continue the line for mates and short tactics.
     c.lastFb = '';
     c.line.push(played.san);
+    this.addMove(c.fen, played, chess.fen(), 'you');
     c.fen = chess.fen();
     c.movesLeft--;
     c.arrows = [{ uci, color: 'green' }];
@@ -374,6 +485,7 @@ const Practice = {
       const r = chess.move(uciToMove(reply.bestMove));
       this.busy = false;
       if (r) {
+        this.addMove(c.fen, r, chess.fen(), 'reply');
         c.fen = chess.fen();
         c.line.push(r.san);
         c.arrows = [{ uci: reply.bestMove, color: 'amber' }];
@@ -397,16 +509,53 @@ const Practice = {
     return `<div class="px-type">${EXERCISE_TYPES[this.cur.type].title}</div><p class="px-task">${escapeHtml(text)}</p>`;
   },
 
-  drawBoard() {
+  // hide: a square whose piece is being dragged, so it doesn't show twice.
+  drawBoard(hide) {
     const c = this.cur;
     if (!c) return;
-    const hl = [...c.marks];
-    if (this.selected) {
+    const last = c.history.length - 1;
+    const live = c.view === last;
+    const h = c.history[c.view];
+    const hl = [];
+    if (h.uci) hl.push({ sq: h.uci.slice(0, 2), color: 'last' }, { sq: h.uci.slice(2, 4), color: 'last' });
+    if (live && !c.done) hl.push(...c.marks);
+    if (live && this.selected) {
       hl.push({ sq: this.selected, color: 'sel' });
       new Chess(c.fen).moves({ square: this.selected, verbose: true }).forEach((mv) => hl.push({ sq: mv.to, color: 'dot' }));
     }
-    renderBoard(c.fen, c.arrows, hl, c.orient, $('pxBoard'));
-    $('pxTurn').textContent = (c.fen.split(' ')[1] === 'w' ? 'White' : 'Black') + ' to move' + (c.type === 'spot-threat' ? ' (you are playing your opponent)' : '');
+    let fen = h.fen;
+    if (hide) { const t = new Chess(fen); t.remove(hide); fen = t.fen(); }
+    const arrowsHere = c.view === (c.arrowsAt === null ? last : c.arrowsAt);
+    renderBoard(fen, arrowsHere ? c.arrows : [], hl, c.orient, $('pxBoard'));
+    const toMove = h.fen.split(' ')[1] === 'w' ? 'White' : 'Black';
+    $('pxTurn').textContent = !live && !c.done
+      ? 'An earlier position. Press ▶ or click the board to go back to the exercise.'
+      : c.view < c.startIdx ? `From the game, before the exercise. ${toMove} to move.`
+      : toMove + ' to move' + (c.type === 'spot-threat' && c.view === c.startIdx ? ' (you are playing your opponent)' : '');
+    this.renderMoves();
+  },
+
+  // The move strip under the board: a few game moves, then what happened in the exercise.
+  renderMoves() {
+    const c = this.cur;
+    $('pxNav').classList.remove('hidden');
+    let html = '';
+    c.history.forEach((h, k) => {
+      const cls = `px-mv k-${h.kind}${k === c.view ? ' cur' : ''}`;
+      if (h.label) html += `<button class="${cls}" data-k="${k}">${escapeHtml(h.label)}</button>`;
+      else if (k === c.startIdx) html += `<button class="${cls}" data-k="${k}">Start</button>`;
+      if (k === c.startIdx && k < c.history.length - 1) html += '<span class="px-sep">exercise ›</span>';
+    });
+    $('pxMoves').innerHTML = html;
+    const last = c.history.length - 1;
+    $('pxFirst').disabled = $('pxBack').disabled = c.view === 0;
+    $('pxFwd').disabled = $('pxLast').disabled = c.view === last;
+  },
+
+  retry() {
+    const item = this.items[this.i];
+    item.state = null;   // the first result stays in the score; this is just for practice
+    this.show();
   },
 
   // ----------------------------------------------------------------- results
@@ -429,6 +578,7 @@ const Practice = {
 
   renderSummary() {
     this.cur = null;
+    $('pxNav').classList.add('hidden');
     const res = this.results.filter(Boolean);
     const score = res.reduce((s, r) => s + (r.outcome === 'solved' ? 1 : r.outcome === 'partial' ? 0.5 : 0), 0);
     const byPattern = new Map();
@@ -454,6 +604,7 @@ const Practice = {
 
   renderEmpty(skipped) {
     this.cur = null;
+    $('pxNav').classList.add('hidden');
     $('pxBoard').innerHTML = '';
     $('pxTurn').textContent = '';
     this.setPrompt(`<p class="px-task">${skipped ? `All ${skipped} of these mistakes came from positions that were already lost, or where several moves were about equally good. That makes them habits rather than puzzles: read the advice on the habit card.` : 'Analyze some games first, then come back here.'}</p>
@@ -466,22 +617,96 @@ const Practice = {
   wire() {
     $('pxClose').addEventListener('click', () => this.close());
     $('practiceBtn').addEventListener('click', () => this.start($('pxFilter').value));
-    $('pxBoard').addEventListener('click', (e) => {
-      const svg = $('pxBoard').querySelector('svg');
-      if (!svg || !this.cur) return;
-      const r = svg.getBoundingClientRect();
-      let fx = Math.floor(((e.clientX - r.left) / r.width) * 8);
-      let ry = Math.floor(((e.clientY - r.top) / r.height) * 8);
-      if (fx < 0 || fx > 7 || ry < 0 || ry > 7) return;
-      const flip = this.cur.orient === 'b';
-      const file = flip ? 7 - fx : fx;
-      const rank = flip ? ry : 7 - ry;
-      this.onSquare(xySq(file, rank));
+    this.wireBoard();
+    $('pxPrevEx').addEventListener('click', () => this.go(-1));
+    $('pxNextEx').addEventListener('click', () => this.go(1));
+    $('pxFirst').addEventListener('click', () => this.step('first'));
+    $('pxBack').addEventListener('click', () => this.step('prev'));
+    $('pxFwd').addEventListener('click', () => this.step('next'));
+    $('pxLast').addEventListener('click', () => this.step('last'));
+    $('pxMoves').addEventListener('click', (e) => {
+      const b = e.target.closest('.px-mv');
+      if (!b || !this.cur || this.busy) return;
+      this.cur.view = Number(b.dataset.k);
+      this.selected = null;
+      this.drawBoard();
     });
     document.addEventListener('keydown', (e) => {
       if ($('practice').classList.contains('hidden')) return;
+      if (e.target.matches('input, textarea, select')) return;
+      const steps = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', Home: 'first', End: 'last' };
+      const c = this.cur;
       if (e.key === 'Escape') this.close();
+      else if (steps[e.key]) { e.preventDefault(); this.step(steps[e.key]); }
+      else if (e.key === 'n') this.go(1);
+      else if (e.key === 'p') this.go(-1);
+      else if (e.key === 'h' && c && !c.done) this.hint();
+      else if (e.key === 's' && c && !c.done && !this.busy) this.reveal();
+      else if (e.key === 'Enter' && c && c.done) { e.preventDefault(); this.next(); }
     });
+  },
+
+  // Click a piece then a square, or drag the piece.
+  wireBoard() {
+    const board = $('pxBoard');
+    let drag = null;
+    const squareAt = (x, y) => {
+      const svg = board.querySelector('svg');
+      if (!svg || !this.cur) return null;
+      const r = svg.getBoundingClientRect();
+      const fx = Math.floor(((x - r.left) / r.width) * 8);
+      const ry = Math.floor(((y - r.top) / r.height) * 8);
+      if (fx < 0 || fx > 7 || ry < 0 || ry > 7) return null;
+      const flip = this.cur.orient === 'b';
+      return xySq(flip ? 7 - fx : fx, flip ? ry : 7 - ry);
+    };
+    const endDrag = () => { if (drag && drag.ghost) drag.ghost.remove(); drag = null; };
+    board.addEventListener('pointerdown', (e) => {
+      const c = this.cur;
+      const sq = squareAt(e.clientX, e.clientY);
+      if (!sq || !c) return;
+      const canMove = !c.done && c.type !== 'choice' && !this.busy && this.live();
+      const p = canMove ? new Chess(c.fen).get(sq) : null;
+      // A piece of yours that isn't a capture target of the selected piece: pick it up.
+      const isTarget = this.selected && new Chess(c.fen).moves({ square: this.selected, verbose: true }).some((m) => m.to === sq);
+      if (p && p.color === c.side && !isTarget) {
+        e.preventDefault();
+        this.selected = sq;
+        this.drawBoard();
+        const size = board.querySelector('svg').getBoundingClientRect().width / 8;
+        drag = { from: sq, x: e.clientX, y: e.clientY, size, ghost: null };
+        board.setPointerCapture(e.pointerId);
+        return;
+      }
+      this.onSquare(sq);
+    });
+    board.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      if (!drag.ghost) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+        const p = new Chess(this.cur.fen).get(drag.from);
+        const g = document.createElement('div');
+        g.className = 'px-ghost pc-' + p.color;
+        g.textContent = GLYPHS[p.type] + '\uFE0E';
+        g.style.fontSize = drag.size * 0.8 + 'px';
+        g.style.width = g.style.height = drag.size + 'px';
+        document.body.appendChild(g);
+        drag.ghost = g;
+        this.drawBoard(drag.from);
+      }
+      drag.ghost.style.left = e.clientX - drag.size / 2 + 'px';
+      drag.ghost.style.top = e.clientY - drag.size / 2 + 'px';
+    });
+    board.addEventListener('pointerup', (e) => {
+      if (!drag) return;
+      const moved = !!drag.ghost;
+      const from = drag.from;
+      endDrag();
+      const sq = squareAt(e.clientX, e.clientY);
+      if (moved && sq && sq !== from) this.onSquare(sq);
+      else this.drawBoard();
+    });
+    board.addEventListener('pointercancel', () => { endDrag(); this.drawBoard(); });
   },
 
   // Called by the dashboard so the practice panel shows what can be practiced.
