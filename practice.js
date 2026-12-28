@@ -278,7 +278,7 @@ const Practice = {
     c.done = true;
     this.record('shown');
     this.drawBoard();
-    this.renderPrompt('<div class="px-fb neutral">Here is the solution (green arrow).</div>');
+    this.renderPrompt('<div class="px-fb neutral">Here is the solution (purple arrow).</div>');
   },
 
   choose(san) {

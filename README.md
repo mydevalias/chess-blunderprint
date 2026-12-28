@@ -12,7 +12,20 @@ Blunderprint downloads your recent Chess.com games, runs Stockfish on every one 
 - **Live progress:** current game and move, seconds per position, time remaining, and an activity log that prints every mistake as it is found.
 - **Pause / Resume / Stop.** Finished games are saved as soon as they are done.
 - **Saved in your browser:** every analyzed game is stored in IndexedDB (localStorage as a fallback). Reloading the page or analyzing more games never evaluates a stored game twice. Clear cache wipes them.
-- **Game review, Chess.com-style:** eval bar, an eval graph you can click to jump, every move of both sides tagged Best / Excellent / Good / Book / Inaccuracy / Mistake / Miss / Blunder, accuracy for both players, a green arrow for the better move, a blue arrow for the best move in the current position, and an engine line you can click to play through. Keys: ← → ↑ ↓, and `f` to flip.
+- **Game review:** step through any game move by move.
+  - Eval bar, plus an eval graph you can click to jump.
+  - Every move of both sides is tagged Brilliant / Great / Best / Excellent / Good / Book / Inaccuracy / Mistake / Miss / Blunder.
+    - Brilliant: a sacrifice that Stockfish agrees with.
+    - Great: the best move that punishes the opponent's mistake.
+    - Miss: a move that lets an opponent's mistake or a forced mate go.
+  - Accuracy for both players, overall and by game phase, plus a rough game-rating guess.
+  - Player bars: rating, the clock at that moment (live time controls only), captured pieces and material lead.
+  - A purple arrow for the better move and a teal arrow for the best move from the current position.
+  - Engine lines you can click to play through.
+  - **Play your own moves on the board:** Stockfish rates each one live.
+  - **Retry** a mistake: find a better move yourself, with a hint and a solution.
+  - Copy PGN, copy FEN or download the PGN.
+  - Keys: ← → ↑ ↓, Esc, and `f` to flip.
 - **Smart mistake patterns** (see below), plus your **biggest leaks** ranked by total win chance lost, each with why it happens, how to fix it, and examples from your own games.
 - **Practice from your own mistakes:** each session draws a new, weighted-random set of positions from your games. Nothing is cached, patterns are mixed, and each exercise type is picked fresh, preferring the ones used least so far. There are five exercise types:
   - *Find the best move*: missed tactics and missed mates. Mates continue to the end, and the engine answers each of your moves.

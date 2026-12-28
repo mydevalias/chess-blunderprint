@@ -257,10 +257,12 @@
     </div>
     <div class="review-body">
       <div class="rv-board-col">
+        <div id="rvTopPlayer" class="player-bar"></div>
         <div class="rv-board-wrap">
           <div id="rvBar" class="eval-bar"><div id="rvBarFill" class="eval-fill"></div><span id="rvBarText" class="bar-text"></span></div>
           <div id="rvBoard" class="board rv-board"></div>
         </div>
+        <div id="rvBottomPlayer" class="player-bar"></div>
         <div class="rv-nav">
           <button class="btn" id="rvFirst" title="Start (↑)">⏮</button>
           <button class="btn" id="rvPrev" title="Previous (←)">◀</button>
@@ -269,16 +271,21 @@
           <span class="rv-sep"></span>
           <button class="btn small" id="rvPrevMistake" title="Previous mistake of yours">◀ mistake</button>
           <button class="btn small" id="rvNextMistake" title="Next mistake of yours">mistake ▶</button>
-          <button class="btn small" id="rvEngineBtn" title="Show the engine's best move for the current position">Engine arrow</button>
+          <button class="btn small" id="rvEngineBtn" title="Show the engine's best move for the current position">Best move</button>
           <button class="btn small" id="rvFlip" title="Flip board (f)">Flip</button>
         </div>
-        <div class="legend"><span class="sw green"></span>Better move than the one played <span class="sw blue"></span>Best move here</div>
+        <div class="legend"><span class="sw green"></span>Better than the move played <span class="sw blue"></span>Best move from here · Click pieces to try your own moves</div>
       </div>
       <div class="rv-side">
         <div id="rvExplain" class="rv-explain"></div>
         <div id="rvGraph" class="rv-graph" title="Click to jump"></div>
         <div id="rvMoves" class="rv-moves"></div>
         <div id="rvStats" class="rv-stats"></div>
+        <div class="rv-tools">
+          <button class="btn small" id="rvCopyPgn">Copy PGN</button>
+          <button class="btn small" id="rvCopyFen">Copy FEN</button>
+          <button class="btn small" id="rvDownload">Download PGN</button>
+        </div>
       </div>
     </div>
   </div>
