@@ -200,6 +200,45 @@
         <div class="panel chart wide"><h3>Top 5 problem openings</h3><div id="chOpening" class="bars"></div></div>
       </div>
 
+      <div id="trends" class="panel trends hidden">
+        <div class="table-head trends-head">
+          <h3>How your games compare</h3>
+          <label class="field inline"><span>Compare all games with</span><select id="cmpGroup"></select></label>
+        </div>
+        <p id="cmpHeadline" class="cmp-headline"></p>
+        <div class="trends-grid">
+          <div class="cmp-wrap">
+            <table id="cmpTable" class="cmp-table"></table>
+            <p id="cmpNote" class="hint cmp-note"></p>
+          </div>
+          <div>
+            <h4 class="ch-title">Accuracy, game by game</h4>
+            <div id="accLegend" class="ch-legend"></div>
+            <div id="chAcc" class="svg-chart"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="trendCharts" class="charts hidden">
+        <div class="panel chart">
+          <h3>Winning chances by move</h3>
+          <p class="hint ch-sub">Your average chance to win after each move, over the games that lasted that long. Above 50% means you were usually better.</p>
+          <div id="winLegend" class="ch-legend"></div>
+          <div id="chWin" class="svg-chart"></div>
+        </div>
+        <div class="panel chart">
+          <h3>Mistakes by move number</h3>
+          <p class="hint ch-sub">Per 100 of your moves in each range, so long games don't skew it. Moves 1–3 are not checked.</p>
+          <div class="ch-legend"><span><i class="lg-dot sq blunder"></i>Blunders</span><span><i class="lg-dot sq mistake"></i>Mistakes</span><span><i class="lg-dot sq inaccuracy"></i>Inaccuracies</span></div>
+          <div id="chMoveNo" class="svg-chart"></div>
+        </div>
+        <div class="panel chart wide">
+          <h3>Score by opponent strength</h3>
+          <p class="hint ch-sub">Your score (wins plus half the draws) by how your opponent was rated compared with you. The line marks 50%.</p>
+          <div id="chOpp" class="bars"></div>
+        </div>
+      </div>
+
       <div class="panel">
         <div class="table-head">
           <h3>Your 100 costliest moves <small id="maiaStatus" class="hint"></small></h3>
@@ -397,6 +436,7 @@
   <script src="practice.js"></script>
   <script src="maia.js"></script>
   <script src="puzzles.js"></script>
+  <script src="stats.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

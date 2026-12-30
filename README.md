@@ -26,6 +26,18 @@ Blunderprint downloads your recent Chess.com games, runs Stockfish on every one 
   - **Retry** a mistake: find a better move yourself, with a hint and a solution.
   - Copy PGN, copy FEN or download the PGN.
   - Keys: ← → ↑ ↓, Esc, and `f` to flip.
+- **How your games compare:** a table that compares all games in view with one group. The groups are:
+  - your last 20% of games, the first 20%, or the last 10;
+  - as White, or as Black;
+  - against stronger or weaker opponents (50+ rating points apart);
+  - one time control.
+
+  It compares score, accuracy, mistakes and blunders per game, mistakes per 100 moves, the average cost of a mistake, converting winning positions, and mistakes by game phase. Each difference is marked ✓ better, ✗ worse or ≈ (too small to read into), with a one-line summary above. Small groups get a warning.
+- **Trend charts** (hover for details):
+  - accuracy game by game, with a rolling average and the chosen group highlighted (click a dot to review that game);
+  - average winning chances by move number, all games against the chosen group;
+  - mistakes by move number per 100 of your moves, by severity;
+  - score by opponent strength.
 - **Smart mistake patterns** (see below), plus your **biggest leaks** ranked by total win chance lost, each with why it happens, how to fix it, and examples from your own games.
 - **Practice from your own mistakes:** each session draws a new, weighted-random set of positions from your games. Nothing is cached, patterns are mixed, and each exercise type is picked fresh, preferring the ones used least so far. There are five exercise types:
   - *Find the best move*: missed tactics and missed mates. Mates continue to the end, and the engine answers each of your moves.
@@ -176,6 +188,7 @@ review.js     move-by-move game review (eval bar, graph, classifications)
 practice.js   exercises from your own mistakes; shared drag-and-drop board input
 puzzles.js    Puzzles tab: rating, themes, weak spots
 maia.js       optional human difficulty (Maia-3)
+stats.js      comparisons and trend charts (plain SVG)
 puzzles/      Lichess puzzles by rating band, plus index.json
 tools/        build-puzzles.js (makes puzzles/ from the Lichess CSV)
 worker.js     starts Stockfish in a Web Worker
