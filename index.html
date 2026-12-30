@@ -34,10 +34,14 @@
       </div>
 
       <div class="field-row">
-        <label class="field grow">
-          <span>Chess.com username</span>
-          <input id="username" type="text" placeholder="e.g. hikaru" autocomplete="off" spellcheck="false">
-        </label>
+        <div class="field grow">
+          <label for="username">Chess.com username</label>
+          <div class="user-pick">
+            <input id="username" type="text" placeholder="e.g. hikaru" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="userList" aria-autocomplete="list">
+            <button type="button" id="userToggle" class="user-toggle hidden" aria-label="Previous usernames" tabindex="-1">▾</button>
+            <ul id="userList" class="user-list hidden" role="listbox"></ul>
+          </div>
+        </div>
         <label class="field small">
           <span>Engine depth</span>
           <input id="depth" type="number" min="6" max="22" value="12">
@@ -46,12 +50,13 @@
           <div class="field games-field">
             <span>Games</span>
             <div class="count-row">
-              <input id="gameCount" type="number" min="1" max="100" value="50">
+              <input id="gameCount" type="number" min="1" max="300" value="50">
               <div class="presets" role="group" aria-label="Number of games">
                 <button type="button" class="preset" data-count="10">10</button>
                 <button type="button" class="preset" data-count="25">25</button>
                 <button type="button" class="preset active" data-count="50">50</button>
-                <button type="button" class="preset" data-count="100">Last 100</button>
+                <button type="button" class="preset" data-count="100">100</button>
+                <button type="button" class="preset" data-count="300">300</button>
               </div>
             </div>
           </div>
@@ -146,6 +151,7 @@
           <select id="scope">
             <option value="run">Current analysis</option>
             <option value="last100">Last 100 stored games</option>
+            <option value="last300">Last 300 stored games</option>
             <option value="stored">All stored games for this user</option>
           </select>
         </label>

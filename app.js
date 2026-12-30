@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------- constants
 
 const SKIP_PLIES = 6;              // the first 3 full moves are not evaluated
-const MAX_GAMES = 100;
+const MAX_GAMES = 300;
 const RECORD_VERSION = 2;        // records older than this are analyzed again
 const MATE_CP = 10000;             // centipawn stand-in for a forced mate
 const CDN_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/';
@@ -812,7 +812,7 @@ async function start() {
     return;
   }
 
-  localStorage.setItem('bp:lastUser', username);
+  if (/^[A-Za-z0-9_-]{3,25}$/.test(username)) UserPicker.remember(username);
   state.username = username;
   const run = new Run();
   state.run = run;
@@ -985,7 +985,8 @@ async function recordsInScope() {
   }
   const user = (state.username || $('username').value.trim()).toLowerCase();
   const all = (await Store.all()).filter((r) => !user || r.username === user);
-  if (state.scope === 'last100') return all.sort((a, b) => (b.meta.endTime || 0) - (a.meta.endTime || 0)).slice(0, 100);
+  const lastN = { last100: 100, last300: 300 }[state.scope];
+  if (lastN) return all.sort((a, b) => (b.meta.endTime || 0) - (a.meta.endTime || 0)).slice(0, lastN);
   return all;
 }
 
@@ -1018,7 +1019,7 @@ async function renderDashboard() {
   dash.classList.toggle('hidden', !records.length && state.scope === 'run');
   $('howto').classList.toggle('hidden', records.length > 0);
 
-  const titles = { run: 'Results: current analysis', last100: 'Results: your last 100 stored games', stored: 'Results: all stored games' };
+  const titles = { run: 'Results: current analysis', last100: 'Results: your last 100 stored games', last300: 'Results: your last 300 stored games', stored: 'Results: all stored games' };
   $('scopeTitle').textContent = state.scope.startsWith('game:')
     ? 'Results: ' + (records[0] ? records[0].meta.player + ' vs ' + records[0].meta.opponent : 'game')
     : titles[state.scope];
@@ -1301,9 +1302,122 @@ function renderTable() {
     </tr>`).join('');
 }
 
+// ---------------------------------------------------------------- previous usernames
+
+// Dropdown under the username box: names you analyzed before, plus anyone with stored games.
+const UserPicker = {
+  KEY: 'bp:users',
+  items: [],
+  active: -1,
+
+  saved() {
+    try { return JSON.parse(localStorage.getItem(this.KEY)) || []; } catch (e) { return []; }
+  },
+  remember(name) {
+    const list = this.saved().filter((u) => u.toLowerCase() !== name.toLowerCase());
+    list.unshift(name);
+    localStorage.setItem(this.KEY, JSON.stringify(list.slice(0, 20)));
+    localStorage.setItem('bp:lastUser', name);
+  },
+
+  // Saved names first (most recent first), then other players found in stored games.
+  async refresh() {
+    const counts = new Map();
+    const names = new Map();
+    for (const r of await Store.all()) {
+      const u = (r.meta.player || '').toLowerCase();
+      if (!u || r.meta.url && !/^https?:/.test(r.meta.url)) continue; // skip pasted PGNs
+      counts.set(u, (counts.get(u) || 0) + 1);
+      if (!names.has(u)) names.set(u, r.meta.player);
+    }
+    const seen = new Set();
+    const out = [];
+    for (const n of this.saved().concat([...names.values()])) {
+      const u = n.toLowerCase();
+      if (seen.has(u)) continue;
+      seen.add(u);
+      out.push({ name: n, games: counts.get(u) || 0 });
+    }
+    this.all = out;
+    $('userToggle').classList.toggle('hidden', out.length === 0);
+  },
+
+  show(filter) {
+    const q = (filter || '').toLowerCase();
+    this.items = (this.all || []).filter((u) => !q || u.name.toLowerCase().includes(q));
+    this.active = -1;
+    const list = $('userList');
+    list.innerHTML = this.items.map((u, i) => `<li role="option" data-i="${i}"><span>${escapeHtml(u.name)}</span><small>${u.games ? u.games + ' stored' : ''}</small></li>`).join('');
+    const open = this.items.length > 0;
+    list.classList.toggle('hidden', !open);
+    $('username').setAttribute('aria-expanded', String(open));
+  },
+  hide() {
+    $('userList').classList.add('hidden');
+    $('username').setAttribute('aria-expanded', 'false');
+    this.active = -1;
+  },
+  isOpen() { return !$('userList').classList.contains('hidden'); },
+
+  async choose(i) {
+    const u = this.items[i];
+    this.hide();
+    if (!u) return;
+    $('username').value = u.name;
+    if (u.name.toLowerCase() === (state.username || '').toLowerCase() || state.run) return;
+    state.username = u.name;
+    localStorage.setItem('bp:lastUser', u.name);
+    // Show what is already stored for this player.
+    if (!u.games) return;
+    if (state.scope === 'run' || state.scope.startsWith('game:')) { state.scope = 'last100'; $('scope').value = 'last100'; }
+    await renderDashboard();
+  },
+
+  wire() {
+    const input = $('username');
+    input.addEventListener('focus', () => this.show(''));
+    input.addEventListener('click', () => { if (!this.isOpen()) this.show(''); });
+    input.addEventListener('input', () => this.show(input.value.trim()));
+    input.addEventListener('blur', () => setTimeout(() => this.hide(), 120));
+    input.addEventListener('keydown', (e) => {
+      if (!this.isOpen()) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); this.show(''); }
+        return;
+      }
+      const li = $('userList').children;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const n = this.items.length;
+        // -1 means nothing highlighted; wraps around at both ends.
+        const next = this.active + (e.key === 'ArrowDown' ? 1 : -1);
+        this.active = next >= n ? -1 : next < -1 ? n - 1 : next;
+        [...li].forEach((el, i) => el.classList.toggle('active', i === this.active));
+        if (li[this.active]) li[this.active].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter' && this.active >= 0) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.choose(this.active);
+      } else if (e.key === 'Escape') {
+        this.hide();
+      }
+    });
+    $('userList').addEventListener('mousedown', (e) => {
+      e.preventDefault(); // keep focus in the input
+      const li = e.target.closest('li');
+      if (li) this.choose(Number(li.dataset.i));
+    });
+    $('userToggle').addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      if (this.isOpen()) this.hide();
+      else { input.focus(); this.show(''); }
+    });
+  },
+};
+
 // ---------------------------------------------------------------- stored library
 
 async function refreshLibrary() {
+  UserPicker.refresh();
   const all = (await Store.all()).sort((a, b) => (b.meta.endTime || 0) - (a.meta.endTime || 0));
   $('libSection').classList.toggle('hidden', all.length === 0);
   $('libCount').textContent = all.length + ' game' + (all.length === 1 ? '' : 's') + ' · ' + Store.mode;
@@ -1482,6 +1596,7 @@ function wire() {
   $('gameCount').addEventListener('input', updateEstimate);
   $('depth').addEventListener('input', updateEstimate);
   updateEstimate();
+  UserPicker.wire();
   $('username').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('startBtn').disabled) start(); });
 
   $('pauseBtn').addEventListener('click', () => {
@@ -1583,6 +1698,7 @@ async function main() {
   const last = localStorage.getItem('bp:lastUser');
   if (last) { $('username').value = last; state.username = last; }
   await Store.open();
+  if (last && !UserPicker.saved().length) UserPicker.remember(last);
   Log.info('Ready. Stored games are kept in ' + (Store.mode === 'indexeddb' ? 'IndexedDB' : Store.mode) + ' in this browser.');
   await refreshLibrary();
   const stored = await Store.all();

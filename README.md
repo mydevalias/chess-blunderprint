@@ -6,7 +6,7 @@ Blunderprint downloads your recent Chess.com games, runs Stockfish on every one 
 
 ## Features
 
-- **Recent games:** analyze your last 1–100 games (presets for 10, 25, 50 or the last 100, with a time estimate), filtered by time control (All, Bullet, Blitz, Rapid). The dashboard can also show your last 100 stored games.
+- **Recent games:** analyze your last 1–300 games (presets for 10, 25, 50, 100 or 300, with a time estimate), filtered by time control (All, Bullet, Blitz, Rapid). The dashboard can also show your last 100 or 300 stored games. The username box remembers players you analyzed before and offers them in a dropdown; picking one shows their stored games.
 - **Single game:** paste a Chess.com game link (or any PGN) and analyze just that game.
 - **Stockfish 10 in WebAssembly**, single-threaded, so it runs on GitHub Pages without special COOP/COEP headers. The depth can be changed (default 12).
 - **Live progress:** current game and move, seconds per position, time remaining, and an activity log that prints every mistake as it is found.
