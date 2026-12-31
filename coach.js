@@ -310,7 +310,10 @@ function settledMaterial(fen, pv, color) {
 
 // A small, safe Markdown subset: paragraphs, **bold**, "## " headings, "- " and "1. " lists.
 function aiMarkdown(text) {
-  const inline = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '$1');
+  const inline = (s) => escapeHtml(s)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=[\s.,;:!?)]|$)/g, '$1<i>$2</i>')
+    .replace(/`([^`]+)`/g, '$1');
   const out = [];
   let list = null;
   const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
@@ -331,3 +334,198 @@ function aiMarkdown(text) {
   closeList();
   return out.join('');
 }
+
+// ---------------------------------------------------------------- coach's report
+
+const REPORT_SYSTEM = `You are a chess coach writing a short training plan for one club player. You get statistics from their recent games, computed by Stockfish and a pattern detector in the app Blunderprint.
+
+Rules:
+- Use only the numbers given. Do not invent games, opponents, openings or figures.
+- Be careful with small samples: call a difference in a group of under about 10 games an early sign, and don't build the plan on it.
+- Most costly problems first. Be concrete: not "study tactics" but which kind, and how.
+- Plain words, and address the player as "you". Under 350 words.
+
+Format, in Markdown:
+## Summary
+2 or 3 sentences.
+## What is going well
+1 to 3 bullets.
+## What costs you points
+2 to 4 bullets, each with the number behind it.
+## Plan for the next two weeks
+3 to 5 numbered tasks. Where it fits, point to the app's tools: Practice (positions from the player's own mistakes, one pattern at a time), Puzzles (Lichess puzzles by theme, including "Your weak spots"), and the game review.
+
+End with one last line exactly like this: PRACTICE: id, id
+listing up to 3 pattern ids from the list you were given, most useful first. Leave the line out if none fit.`;
+
+const CoachReport = {
+  records: [],
+  job: null,   // { text, error } while a report is being written
+
+  user() { return (state.username || $('username').value.trim() || 'player').toLowerCase(); },
+  storeKey() { return 'bp:report:' + this.user(); },
+  saved() { try { return JSON.parse(localStorage.getItem(this.storeKey())); } catch (e) { return null; } },
+  // Identifies the set of games a report was written for.
+  signature(recs) { return hashString(recs.map((r) => r.key).sort().join(',')); },
+
+  // Everything the report is based on, as plain text. Only statistics; no moves or games.
+  facts(records) {
+    const recs = records.slice().sort((a, b) => (a.meta.endTime || 0) - (b.meta.endTime || 0));
+    const ins = buildInsights(recs);
+    const all = metricsOf(recs);
+    const n = recs.length;
+    const out = [];
+    const fmt = (m, v) => (v === null || v === undefined ? 'n/a' : m.fmt(v));
+    const dates = recs.map((r) => r.meta.endTime).filter(Boolean);
+    const day = (t) => new Date(t * 1000).toISOString().slice(0, 10);
+    const tcs = [...countBy(recs, (r) => r.meta.timeClass || 'unknown')].map(([k, v]) => `${k} ${v}`).join(', ');
+
+    out.push(`Player: ${recs[0].meta.player}. ${n} games${dates.length ? ` from ${day(Math.min(...dates))} to ${day(Math.max(...dates))}` : ''}. Time controls: ${tcs}.`);
+    out.push('');
+    out.push(`All ${n} games: ` + METRICS.map((m) => `${m.label} ${fmt(m, all[m.k])}`).join('; ') + '.');
+
+    // Groups: only the measures that clearly differ from all games.
+    const groups = groupsOf(recs);
+    if (groups.length) {
+      out.push('');
+      out.push('Groups compared with all games (only clear differences listed; "better"/"worse" is from the player\'s point of view):');
+      for (const g of groups) {
+        const gm = metricsOf(g.recs);
+        const diffs = [];
+        for (const m of METRICS) {
+          if (gm[m.k] === null || all[m.k] === null || gm[m.k] === undefined || all[m.k] === undefined) continue;
+          const d = gm[m.k] - all[m.k];
+          const v = verdict(m, d);
+          if (v === 'same') continue;
+          diffs.push(`${m.label} ${m.fmt(gm[m.k])} (${m.d(d)}${v === 'info' ? '' : ', ' + v})`);
+        }
+        out.push(`- ${g.label}${g.recs.length < 8 ? ' [small sample]' : ''}: ${diffs.length ? diffs.join('; ') : 'about the same as all games'}.`);
+      }
+    }
+
+    out.push('');
+    out.push('Mistakes per 100 of the player\'s moves by phase: ' + ins.phaseRates.map((r) => `${r.phase} ${r.rate.toFixed(1)} (${r.mistakes} mistakes in ${r.moves} moves)`).join('; ') + '.');
+    if (ins.winning.length) out.push(`Reached a clearly winning position (+1.5) in ${ins.winning.length} games and won ${ins.converted.length} of them. ${ins.slips.length} ${ins.slips.length === 1 ? 'win' : 'wins'} slipped away.`);
+    if (ins.endgameTypes.size) out.push('Endgames held (won from winning, or not lost from equal): ' + [...ins.endgameTypes.values()].map((t) => `${t.type} ${t.held}/${t.n}`).join(', ') + '.');
+    const ck = ins.clock;
+    if (ck.lowRate !== null && ck.lowMoves >= 10) out.push(`Clock: ${ck.lowRate.toFixed(1)} serious mistakes per 100 moves when low on time, against ${(ck.normalRate || 0).toFixed(1)} otherwise (${ck.lowMoves} moves played low on time).`);
+
+    const leaks = ins.leaks.slice(0, 6);
+    if (leaks.length) {
+      out.push('');
+      out.push('Costliest habits (total winning chances lost, in percentage points):');
+      leaks.forEach((l) => out.push(`- ${l.def.label}: ${l.count} times in ${l.games.size} games, ${l.cost.toFixed(0)} points lost. ${l.def.why}`));
+    }
+
+    // Openings played at least twice.
+    const byOpening = new Map();
+    for (const r of recs) {
+      const name = (r.meta.opening || 'Unknown').split(':')[0];
+      if (!byOpening.has(name)) byOpening.set(name, []);
+      byOpening.get(name).push(r);
+    }
+    const openings = [...byOpening.entries()].filter(([, l]) => l.length >= 2).sort((a, b) => b[1].length - a[1].length).slice(0, 6);
+    if (openings.length) {
+      out.push('');
+      out.push('Openings played at least twice: ' + openings.map(([name, l]) => {
+        const m = metricsOf(l);
+        return `${name}: ${l.length} games, score ${m.score.toFixed(0)}%, ${m.perGame.toFixed(1)} mistakes per game`;
+      }).join('; ') + '.');
+    }
+
+    const judged = ins.all.filter((m) => m.severity !== 'Inaccuracy' && Maia.get(m));
+    if (Maia.enabled && judged.length >= 3) {
+      const easy = judged.filter((m) => Maia.get(m).b >= 0.4).length;
+      out.push(`Human difficulty (Maia): in ${easy} of ${judged.length} serious mistakes, most players at this rating find the best move.`);
+    }
+
+    const ids = this.practiceIds();
+    if (ids.length) {
+      out.push('');
+      out.push('Pattern ids that can be practiced in the app: ' + ids.map((id) => `${id} (${PATTERNS[id].label})`).join(', ') + '.');
+    }
+    return out.join('\n');
+  },
+
+  // Patterns the practice panel can start right now.
+  practiceIds() {
+    return [...$('pxFilter').options].map((o) => o.value).filter((v) => v && PATTERNS[v]);
+  },
+
+  update(records) {
+    this.records = records || [];
+    this.refresh();
+  },
+
+  refresh() {
+    const panel = $('aiReport');
+    const recs = this.records;
+    if (recs.length < 3) { panel.classList.add('hidden'); return; }
+    panel.classList.remove('hidden');
+    const body = $('aiReportBody');
+    const sub = $('aiReportSub');
+
+    if (this.job) {
+      sub.textContent = `Claude is reading the statistics of ${recs.length} games…`;
+      body.innerHTML = this.job.error
+        ? `<div class="ai-box error">${escapeHtml(this.job.error)} <button class="btn small" type="button" data-ai="write">Try again</button> <a href="#" class="ai-settings-link">AI settings</a></div>`
+        : `<div class="ai-box">${this.job.text ? aiMarkdown(this.job.text.replace(/^PRACTICE:.*$/m, '')) : '<span class="hint">Writing…</span>'}</div>`;
+      if (this.job.error) sub.textContent = '';
+      return;
+    }
+
+    const rep = this.saved();
+    if (!rep) {
+      sub.textContent = '';
+      body.innerHTML = `<p class="hint">Claude reads the numbers on this page (not your moves) and writes a short plan: what is going well, what costs you points, and what to practice. ${Coach.ready() ? 'It takes about half a minute and costs a few cents.' : 'Uses Claude with your own API key.'}</p>
+        <button class="btn ai-btn" type="button" data-ai="write">✦ Write my training plan</button>`;
+      return;
+    }
+    const stale = rep.sig !== this.signature(recs);
+    const when = new Date(rep.at).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+    sub.textContent = `Written ${when} from ${rep.n} games` + (stale ? '. The games in view have changed since.' : '.');
+    const known = this.practiceIds();
+    const buttons = (rep.practice || []).filter((id) => known.includes(id))
+      .map((id) => `<button class="btn small" type="button" data-practice="${id}">Practice: ${escapeHtml(PATTERNS[id].label)}</button>`).join('');
+    body.innerHTML = `<div class="ai-box">${aiMarkdown(rep.text)}
+        ${buttons ? `<div class="ai-practice">${buttons}</div>` : ''}
+        <div class="ai-meta">✦ Written by ${escapeHtml(Coach.costText(rep.cost, rep.model))}. <a href="#" class="ai-settings-link">AI settings</a></div></div>
+      <div class="ai-actions"><button class="btn small" type="button" data-ai="write">${stale ? '✦ Write a new plan for these games' : 'Write it again'}</button></div>`;
+  },
+
+  async write() {
+    if (this.job && !this.job.error) return;
+    if (!Coach.ready()) { Coach.openSettings(() => this.write()); return; }
+    const recs = this.records;
+    const user = this.storeKey();
+    this.job = { text: '', error: '' };
+    this.refresh();
+    try {
+      const r = await Coach.ask({
+        system: REPORT_SYSTEM,
+        prompt: this.facts(recs) + '\n\nWrite the training plan.',
+        effort: 'medium',
+        maxTokens: 8000,
+        onText: (t) => { this.job.text = t; this.refresh(); },
+      });
+      if (r.stop === 'refusal' || !r.text) { this.job.error = Coach.stopNote(r.stop) || 'Claude returned no text.'; this.refresh(); return; }
+      const m = r.text.match(/^PRACTICE:\s*(.*)$/m);
+      const practice = m ? m[1].split(/[,\s]+/).map((s) => s.trim()).filter((s) => PATTERNS[s]).slice(0, 3) : [];
+      const text = r.text.replace(/^PRACTICE:.*$/m, '').trim() + (r.stop === 'max_tokens' ? '\n\n' + Coach.stopNote(r.stop) : '');
+      localStorage.setItem(user, JSON.stringify({ text, practice, model: r.model, cost: r.cost, at: Date.now(), n: recs.length, sig: this.signature(recs) }));
+      this.job = null;
+      this.refresh();
+    } catch (e) {
+      this.job.error = Coach.errorText(e);
+      this.refresh();
+    }
+  },
+
+  wire() {
+    $('aiReport').addEventListener('click', (e) => {
+      if (e.target.closest('[data-ai="write"]')) { this.job = this.job && this.job.error ? null : this.job; this.write(); return; }
+      const pr = e.target.closest('[data-practice]');
+      if (pr) Practice.start(pr.dataset.practice);
+    });
+  },
+};

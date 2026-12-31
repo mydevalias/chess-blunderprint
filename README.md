@@ -100,10 +100,11 @@ How it runs:
 Click **✦ AI coach** in the header and paste your own [Anthropic API key](https://platform.claude.com/settings/keys) to turn this on. Without a key nothing changes.
 
 - **Why? Explain in words:** in the game review (any inaccuracy, mistake, miss or blunder) and after each practice position. Claude writes 2–4 sentences on what went wrong, the point of the better move, and what to look for next time.
+- **Your training plan:** a panel under the coach summary on the dashboard (3 or more games). Claude reads the statistics on the page (overall numbers, the groups that clearly differ, mistakes by phase, conversion, the clock, your costliest habits, and openings played twice or more) and writes a short plan: what is going well, what costs you points, and tasks for the next two weeks. It sends no moves or games. It ends with buttons that start Practice on the patterns it picked. The plan is saved per player, and the panel says when the games in view have changed since it was written.
 - **Grounded in the engine:** Claude does not calculate. It gets what Stockfish and the pattern detector already found: the position and piece list, the move played, Stockfish's best line, the best reply to the move played, the material at the end of each line, the mistake pattern, and the Maia figure if that is on. It is told to use only those lines.
-- **Paid once:** each explanation is saved with the game in IndexedDB, so opening it again costs nothing. The model and the cost of each answer are shown under it.
+- **Paid once:** each explanation is saved with the game in IndexedDB, and the plan in local storage, so opening them again costs nothing. The model and the cost of each answer are shown under it.
 - **Models:** Claude Opus 5.6 (default), Sonnet 5.6, or Haiku 5.5 (cheapest). Opus 5.6 needs the default 30-day data retention on your Anthropic organization; with zero data retention, pick another model. On a safety decline the API retries on Anthropic's recommended fallback model (server-side fallbacks).
-- **Privacy:** the key is kept in this browser's local storage and sent only to `api.anthropic.com`, straight from the page (there is no server in between). The facts about the position you ask about are sent to Anthropic; nothing else is.
+- **Privacy:** the key is kept in this browser's local storage and sent only to `api.anthropic.com`, straight from the page (there is no server in between). Only what you ask about is sent to Anthropic: the facts about that position, or the statistics for the plan.
 - The [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) loads from esm.sh the first time you use it.
 
 ## How mistakes are found

@@ -532,3 +532,6 @@ table.no-maia .col-found { display: none; }
 .ai-box.error { border-left-color: #ef8a86; color: #e8c4c2; }
 .ai-box.error .btn { margin-left: 8px; }
 .ai-meta { margin-top: 8px; font-size: 12px; color: var(--muted); }
+.ai-report .ai-box { margin-top: 4px; }
+.ai-report > .ai-actions { margin-top: 10px; }
+.ai-practice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

@@ -1164,6 +1164,7 @@ async function renderDashboard() {
   Practice.updatePanel(mistakes);
   Puzzles.updatePanel(mistakes, records);
   Stats.render(records);
+  CoachReport.update(records);
   Maia.absorb(records);
   renderTable();
   if ($('startBtn').disabled) return; // analysis still running: Maia runs once it is done (see setRunning)
@@ -1678,6 +1679,7 @@ function wire() {
   Puzzles.wire();
   Stats.wire();
   Coach.wire();
+  CoachReport.wire();
   $('leaks').addEventListener('click', (e) => {
     const pr = e.target.closest('[data-practice]');
     if (pr) { Practice.start(pr.dataset.practice); return; }
