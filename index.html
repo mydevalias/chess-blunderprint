@@ -32,6 +32,7 @@
         <button class="tab active" data-tab="recent" role="tab">Recent games</button>
         <button class="tab" data-tab="single" role="tab">Single game</button>
         <button class="tab" data-tab="puzzles" role="tab">Puzzles</button>
+        <button class="tab" data-tab="scoresheet" role="tab">Scoresheet</button>
       </div>
 
       <div class="field-row">
@@ -113,6 +114,30 @@
         <p id="pzInfo" class="hint"></p>
         <div class="buttons"><button id="pzStart" class="btn primary">Start puzzles</button></div>
         <p class="hint pz-credit">Puzzles from the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> (CC0). Only the rating range you play is downloaded.</p>
+      </div>
+
+      <div class="tab-body hidden" data-body="scoresheet">
+        <div class="ss-intro">
+          <p class="hint">Turn a photo of a paper scoresheet into a PGN. Mark where the moves are, and each cell is read by checking which <i>legal</i> move matches the handwriting best, so the result is always a legal game. Unsure moves are marked for you to check. It all runs in your browser: the photo is not uploaded. The handwriting model (TrOCR, about 64 MB) downloads the first time. Reading takes a few seconds per move.</p>
+          <div class="buttons">
+            <label class="btn primary ss-file">Choose a photo<input type="file" id="ssFile" accept="image/*"></label>
+            <button class="btn" id="ssSample" type="button">Try a sample sheet</button>
+          </div>
+        </div>
+        <div id="ssWork" class="ss-work hidden">
+          <div class="ss-left">
+            <p class="hint">Drag the corners of each box onto the moves: the White and Black columns, <b>not</b> the move numbers. Set the rows so the purple lines fall on the sheet's lines. Use one box per column of moves.</p>
+            <div class="ss-stage"><canvas id="ssCanvas"></canvas></div>
+            <div id="ssBlocks" class="ss-blocks"></div>
+            <div class="ss-opts">
+              <label class="check"><input type="checkbox" id="ssMaia" checked> Prefer moves a human would play <small class="hint">(Maia-3, 23 MB the first time)</small></label>
+              <label class="field inline"><span>Players' rating</span><input id="ssElo" type="number" min="600" max="2600" step="100" value="1500"></label>
+            </div>
+            <div class="buttons"><button class="btn primary" id="ssRead" type="button">Read the moves</button><button class="btn" id="ssStop" type="button" hidden>Stop</button></div>
+            <p id="ssStatus" class="hint" aria-live="polite"></p>
+          </div>
+          <div id="ssResult" class="ss-right"></div>
+        </div>
       </div>
 
       <p id="estimate" class="hint estimate"></p>
@@ -497,6 +522,7 @@
   <script src="puzzles.js"></script>
   <script src="stats.js"></script>
   <script src="strength.js"></script>
+  <script src="scoresheet.js"></script>
   <script src="coach.js"></script>
   <script src="chat.js"></script>
   <script src="app.js"></script>

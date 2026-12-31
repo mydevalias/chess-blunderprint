@@ -81,6 +81,25 @@ curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | hea
 node tools/build-puzzles.js sample.csv
 ```
 
+## Scoresheet: photo to PGN
+
+The **Scoresheet** tab turns a photo of a paper scoresheet into a PGN, in the browser. The photo is not uploaded.
+
+1. **Choose a photo** (on a phone, this can open the camera), or press **Try a sample sheet** to see it work on a generated sheet of the Opera game.
+2. **Mark the moves.** Drag the four corners of the box onto the White and Black columns, not the move numbers. Set *first move* and *rows* so the purple lines fall on the sheet's lines, and add a box for each further column of moves. The corners move on their own, so a tilted photo still lines up.
+3. **Read the moves.** Each cell is cut out, cleaned up and cropped to the writing. The handwriting model ([TrOCR](https://huggingface.co/microsoft/trocr-small-handwritten) small) never transcribes freely. It scores every *legal* move in the position against the cell image, including the usual handwritten forms (`Nf3`/`Nf3+`, `exd5`/`ed5`, `O-O`/`0-0`). So the result is always a legal game.
+   - Optionally Maia-3 adds how likely a human of the given rating is to play each move.
+   - A small beam search keeps the 3 best games, because one misread move changes every position after it.
+   - An empty cell, or checkmate on the board, ends the game.
+4. **Check it.** Moves are colored by confidence. Click one to see the cell cut from the photo, the closest alternatives and the position. Pick another move, or say the game ended there, and the rest is read again.
+5. Add the players, result and date, then **Copy** or **Download** the PGN, or press **Analyze this game** to open the full review.
+
+Limits:
+- The model (about 64 MB, quantized) downloads once. Reading takes about 3 s per move, so a 40-move game takes about 4 minutes.
+- In tests on generated sheets it read the clean sample perfectly, and 31 of 33 moves on a rotated, blurred, unevenly lit copy.
+- It has not been tested on many real sheets yet, and messy handwriting will need more fixing. Always check the moves against the photo.
+- TrOCR is by Microsoft (MIT license) and runs on [Transformers.js](https://github.com/huggingface/transformers.js) loaded from jsDelivr.
+
 ## Human difficulty (optional, Maia-3)
 
 Tick **"Also show how hard each mistake was…"** under the form to turn this on. It is off by default.
@@ -227,6 +246,7 @@ spar.js       play a mistake position out against Maia (runs on the practice boa
 puzzles.js    Puzzles tab: rating, themes, weak spots
 maia.js       optional human difficulty (Maia-3)
 strength.js   optional rating estimate from your moves (Maia-3)
+scoresheet.js Scoresheet tab: photo of a paper scoresheet to PGN (TrOCR + legal moves)
 stats.js      comparisons and trend charts (plain SVG)
 coach.js      optional AI explanations and training plan (Claude, your own API key)
 chat.js       optional AI chat with Stockfish tools

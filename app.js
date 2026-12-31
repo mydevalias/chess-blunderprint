@@ -1588,6 +1588,8 @@ function wire() {
     document.querySelectorAll('.tab-body').forEach((b) => b.classList.toggle('hidden', b.dataset.body !== t.dataset.tab));
     $('startBtn').textContent = t.dataset.tab === 'single' ? 'Analyze game' : 'Start analysis';
     document.querySelector('.controls').classList.toggle('mode-puzzles', t.dataset.tab === 'puzzles');
+    document.querySelector('.controls').classList.toggle('mode-sheet', t.dataset.tab === 'scoresheet');
+    if (t.dataset.tab === 'scoresheet') Sheet.draw();
   }));
 
   $('startBtn').addEventListener('click', start);
@@ -1680,6 +1682,7 @@ function wire() {
   Puzzles.wire();
   Stats.wire();
   Strength.wire();
+  Sheet.wire();
   Coach.wire();
   CoachReport.wire();
   GameChat.init();
