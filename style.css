@@ -535,3 +535,35 @@ table.no-maia .col-found { display: none; }
 .ai-report .ai-box { margin-top: 4px; }
 .ai-report > .ai-actions { margin-top: 10px; }
 .ai-practice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* AI chat */
+.rv-chat { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.rv-chat-toggle { width: 100%; text-align: left; background: none; border: 0; color: var(--text); font: inherit; font-size: 14.5px; padding: 12px 16px; cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.rv-chat-toggle::after { content: '▾'; margin-left: auto; color: var(--muted); }
+.rv-chat.open .rv-chat-toggle::after { content: '▴'; }
+.rv-chat-toggle .hint { font-size: 12.5px; }
+.rv-chat .chat { display: none; padding: 0 16px 14px; }
+.rv-chat.open .chat { display: grid; }
+.chat { gap: 10px; }
+.chat-log { display: grid; gap: 8px; max-height: 420px; overflow-y: auto; }
+.chat-log:empty { display: none; }
+.chat-msg { font-size: 14px; line-height: 1.55; padding: 8px 12px; border-radius: 8px; max-width: 100%; overflow-wrap: anywhere; }
+.chat-msg.user { background: var(--bg); border: 1px solid var(--border); justify-self: end; white-space: pre-wrap; max-width: 85%; }
+.chat-msg.ai { background: var(--panel-2); border-left: 2px solid var(--accent); border-radius: 0 8px 8px 0; }
+.chat-msg.ai p { margin: 0 0 8px; }
+.chat-msg.ai p:last-child { margin-bottom: 0; }
+.chat-msg.ai h4 { font-size: 14px; margin: 10px 0 4px; }
+.chat-msg.ai ul, .chat-msg.ai ol { margin: 0 0 8px; padding-left: 20px; }
+.chat-tools { display: grid; gap: 2px; }
+.chat-tool { font-size: 12.5px; color: var(--muted); font-family: var(--mono); }
+.chat-tool.running { color: #cdbff7; }
+.chat-suggest { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-suggest:empty { display: none; }
+.chat-form { display: flex; gap: 8px; align-items: flex-end; }
+.chat-form textarea { flex: 1; resize: vertical; min-height: 44px; font-family: inherit; font-size: 14px; }
+.chat-buttons { display: grid; gap: 6px; }
+.chat-foot { font-size: 12px; }
+.chat-foot .hidden { display: none; }
+.stats-chat { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.stats-chat h4 { font-size: 14.5px; margin: 0 0 10px; }
+.stats-chat .chat { display: grid; }

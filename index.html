@@ -163,6 +163,10 @@
       <div id="aiReport" class="panel ai-report hidden">
         <div class="table-head"><h3>✦ Your training plan</h3><span id="aiReportSub" class="hint"></span></div>
         <div id="aiReportBody"></div>
+        <div id="statsChat" class="stats-chat hidden">
+          <h4>✦ Ask about your games</h4>
+          <div id="statsChatBody" class="chat"></div>
+        </div>
       </div>
 
       <div class="cards">
@@ -380,6 +384,10 @@
       </div>
       <div class="rv-side">
         <div id="rvExplain" class="rv-explain"></div>
+        <div id="rvChat" class="rv-chat">
+          <button id="rvChatToggle" class="rv-chat-toggle" type="button" aria-expanded="false" aria-controls="rvChatBody">✦ Ask Claude about this game <span class="hint">Stockfish checks the lines</span></button>
+          <div id="rvChatBody" class="chat"></div>
+        </div>
         <div id="rvGraph" class="rv-graph" title="Click to jump"></div>
         <div id="rvMoves" class="rv-moves"></div>
         <div id="rvStats" class="rv-stats"></div>
@@ -474,6 +482,7 @@
   <script src="puzzles.js"></script>
   <script src="stats.js"></script>
   <script src="coach.js"></script>
+  <script src="chat.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

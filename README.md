@@ -101,6 +101,14 @@ Click **✦ AI coach** in the header and paste your own [Anthropic API key](http
 
 - **Why? Explain in words:** in the game review (any inaccuracy, mistake, miss or blunder) and after each practice position. Claude writes 2–4 sentences on what went wrong, the point of the better move, and what to look for next time.
 - **Your training plan:** a panel under the coach summary on the dashboard (3 or more games). Claude reads the statistics on the page (overall numbers, the groups that clearly differ, mistakes by phase, conversion, the clock, your costliest habits, and openings played twice or more) and writes a short plan: what is going well, what costs you points, and tasks for the next two weeks. It sends no moves or games. It ends with buttons that start Practice on the patterns it picked. The plan is saved per player, and the panel says when the games in view have changed since it was written.
+- **Chat about a game:** *✦ Ask Claude about this game* in the game review. Claude gets the whole game with Stockfish's evaluation after every move, the bad moves with the best move instead, and the mistake patterns. Each question also says which position the board is showing, side lines included. While answering it can use three tools that run in your browser:
+  - `stockfish_eval`: Stockfish on any position (evaluation and best line).
+  - `stockfish_try_move`: how good a given move is compared with the best move, and the best reply.
+  - `play_moves`: the position after a line, with legal moves (so Claude never has to work out a FEN itself).
+
+  Each tool call shows as a line in the chat, such as "♟ Stockfish checked Nd2: −1.20". An explanation's *Ask a follow-up* link opens the chat.
+- **Chat about your games:** under the training plan on the dashboard. Claude gets the same statistics as the plan, plus the plan itself, and can use the same tools.
+- **Conversations are saved:** a game's chat with the game in IndexedDB, the dashboard chat per player in local storage. *Clear chat* starts over. Prompt caching keeps follow-up questions cheap, and the running cost of each chat is shown under it.
 - **Grounded in the engine:** Claude does not calculate. It gets what Stockfish and the pattern detector already found: the position and piece list, the move played, Stockfish's best line, the best reply to the move played, the material at the end of each line, the mistake pattern, and the Maia figure if that is on. It is told to use only those lines.
 - **Paid once:** each explanation is saved with the game in IndexedDB, and the plan in local storage, so opening them again costs nothing. The model and the cost of each answer are shown under it.
 - **Models:** Claude Opus 5.6 (default), Sonnet 5.6, or Haiku 5.5 (cheapest). Opus 5.6 needs the default 30-day data retention on your Anthropic organization; with zero data retention, pick another model. On a safety decline the API retries on Anthropic's recommended fallback model (server-side fallbacks).
@@ -201,7 +209,8 @@ practice.js   exercises from your own mistakes; shared drag-and-drop board input
 puzzles.js    Puzzles tab: rating, themes, weak spots
 maia.js       optional human difficulty (Maia-3)
 stats.js      comparisons and trend charts (plain SVG)
-coach.js      optional AI explanations (Claude, your own API key)
+coach.js      optional AI explanations and training plan (Claude, your own API key)
+chat.js       optional AI chat with Stockfish tools
 puzzles/      Lichess puzzles by rating band, plus index.json
 tools/        build-puzzles.js (makes puzzles/ from the Lichess CSV)
 worker.js     starts Stockfish in a Web Worker

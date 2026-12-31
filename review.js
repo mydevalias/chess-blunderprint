@@ -105,6 +105,7 @@ const Review = {
     this.live = new Map();
     this.renderStatic();
     this.render();
+    GameChat.attach(rec);
     $('review').classList.remove('hidden');
     document.body.classList.add('no-scroll');
   },

@@ -1680,6 +1680,8 @@ function wire() {
   Stats.wire();
   Coach.wire();
   CoachReport.wire();
+  GameChat.init();
+  StatsChat.init();
   $('leaks').addEventListener('click', (e) => {
     const pr = e.target.closest('[data-practice]');
     if (pr) { Practice.start(pr.dataset.practice); return; }

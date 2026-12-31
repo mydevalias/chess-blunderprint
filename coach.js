@@ -276,7 +276,7 @@ const Coach = {
 
   renderExplanation(el, entry) {
     if (!el || !el.isConnected) return;
-    el.innerHTML = `<div class="ai-box">${aiMarkdown(entry.text)}<div class="ai-meta">✦ Written by ${escapeHtml(this.costText(entry.cost, entry.model))}. AI can get details wrong; the engine lines are the reference. <a href="#" class="ai-settings-link">AI settings</a></div></div>`;
+    el.innerHTML = `<div class="ai-box">${aiMarkdown(entry.text)}<div class="ai-meta">✦ Written by ${escapeHtml(this.costText(entry.cost, entry.model))}. AI can get details wrong; the engine lines are the reference. ${el.id === 'rvAi' ? '<a href="#" class="ai-followup">Ask a follow-up</a> · ' : ''}<a href="#" class="ai-settings-link">AI settings</a></div></div>`;
   },
 
   wire() {
@@ -287,6 +287,7 @@ const Coach = {
     $('aiSettings').addEventListener('click', (e) => { if (e.target === $('aiSettings')) this.closeSettings(); });
     document.addEventListener('click', (e) => {
       if (e.target.closest('.ai-settings-link')) { e.preventDefault(); this.openSettings(); }
+      if (e.target.closest('.ai-followup')) { e.preventDefault(); GameChat.focus(); }
     });
     // While the dialog is open, keys belong to it: the review and practice shortcuts must not fire.
     document.addEventListener('keydown', (e) => {
@@ -461,6 +462,7 @@ const CoachReport = {
     const panel = $('aiReport');
     const recs = this.records;
     if (recs.length < 3) { panel.classList.add('hidden'); return; }
+    StatsChat.refresh();
     panel.classList.remove('hidden');
     const body = $('aiReportBody');
     const sub = $('aiReportSub');
