@@ -102,6 +102,16 @@ How it runs:
 - Ratings come from the PGN, clamped to 600–2600.
 - Maia-3 is by the University of Toronto CSSLab, and its code is AGPL-3.0.
 
+## How strong you played (optional, Maia-3)
+
+A rating estimate from your moves alone, not from the result or from Stockfish. Maia-3 says how likely each of your moves was for players rated 600, 800, … 2600. Multiplying that over a game shows which rating explains your moves best. The estimate is the average over that ladder, weighted by how well each rating fits, with a ± spread.
+
+- **Game review:** *How strong did I play?* under the accuracy box estimates the game, with a split by opening, middlegame and endgame (phases with fewer than 8 counted moves are left blank).
+- **Dashboard:** the *How strong you played* panel estimates the games in view, 10, 25 or 50 at a time, or all of them. It shows your moves pooled over all estimated games, a split by phase, and a chart of the estimate game by game with your rating for reference. Click a dot to review that game.
+- Counted: your moves from move 4 on, except forced moves and moves in positions that were already decided (beyond ±5 before the move).
+- Cost: 11 batched Maia passes per move, a few seconds a game in the browser. Results are stored with each game, and you can stop at any time.
+- Limits: one game says little (often ±200–300). Maia learned from Lichess games, and Lichess ratings run a few hundred points above Chess.com's for the same strength (more in daily games), so compare games and phases with each other rather than with your Chess.com rating.
+
 ## AI coach (optional, Claude)
 
 Click **✦ AI coach** in the header and paste your own [Anthropic API key](https://platform.claude.com/settings/keys) to turn this on. Without a key nothing changes.
@@ -216,6 +226,7 @@ practice.js   exercises from your own mistakes; shared drag-and-drop board input
 spar.js       play a mistake position out against Maia (runs on the practice board)
 puzzles.js    Puzzles tab: rating, themes, weak spots
 maia.js       optional human difficulty (Maia-3)
+strength.js   optional rating estimate from your moves (Maia-3)
 stats.js      comparisons and trend charts (plain SVG)
 coach.js      optional AI explanations and training plan (Claude, your own API key)
 chat.js       optional AI chat with Stockfish tools

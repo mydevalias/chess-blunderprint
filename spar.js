@@ -136,6 +136,7 @@ Object.assign(Practice, {
     s.note = tag
       ? `<b>${escapeHtml(played.san)}${tag.mark}</b> was ${tag.word} (−${drop.toFixed(0)}%).` + (best ? ` Better was <b class="good-move">${escapeHtml(best)}</b>.` : '')
       : '';
+    if (s.chess.game_over()) c.bestNow = after;   // the final position, for the eval line
     if (this.sparEnded(after)) { this.busy = false; return; }
 
     // Maia answers.

@@ -1164,6 +1164,7 @@ async function renderDashboard() {
   Practice.updatePanel(mistakes);
   Puzzles.updatePanel(mistakes, records);
   Stats.render(records);
+  Strength.render(records);
   CoachReport.update(records);
   Maia.absorb(records);
   renderTable();
@@ -1678,6 +1679,7 @@ function wire() {
   Practice.wire();
   Puzzles.wire();
   Stats.wire();
+  Strength.wire();
   Coach.wire();
   CoachReport.wire();
   GameChat.init();

@@ -577,3 +577,16 @@ table.no-maia .col-found { display: none; }
 .sp-summary { margin: 8px 0; font-size: 14px; }
 .sp-summary ul { margin: 4px 0 0; padding-left: 18px; }
 .sp-summary li { margin: 2px 0; }
+
+/* ---------- How strong you played (strength.js) ---------- */
+.st-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.st-controls select { width: auto; }
+.st-headline { font-size: 15px; margin: 6px 0 10px; }
+.st-phases { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--muted); }
+.st-phases b { color: var(--text); }
+.st-phases.big { margin-bottom: 14px; font-size: 14.5px; }
+.st-phases.big .st-ph { background: var(--panel-2); border-radius: 6px; padding: 6px 12px; }
+.rv-strength { margin: 10px 0; text-align: center; }
+.rv-strength .st-head { display: flex; justify-content: center; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rv-strength .st-big { font-size: 18px; }
+.rv-strength .st-phases { justify-content: center; margin-top: 4px; }

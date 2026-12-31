@@ -217,6 +217,7 @@ const Review = {
       <div class="sum-row" title="A rough guess of the rating that usually plays at this accuracy. One game says very little.">
         <b>${est(w.acc)}</b><span class="acc-label">Game rating (rough guess)</span><b>${est(b.acc)}</b>
       </div>
+      <div id="rvStrength" class="rv-strength"></div>
       <table class="class-table">${CLASS_ORDER.map((c) => `
         <tr><td class="n">${w.counts[c]}</td><td><span class="cicon ${CLASSES[c].cls}">${CLASSES[c].icon}</span> ${CLASSES[c].label}</td><td class="n">${b.counts[c]}</td></tr>`).join('')}
       </table>
@@ -224,6 +225,7 @@ const Review = {
         <tr><td class="n">${phaseIcon(w.phases[ph])}</td><td>${ph}</td><td class="n">${phaseIcon(b.phases[ph])}</td></tr>`).join('')}
       </table>`;
 
+    Strength.renderReview(this.rec);
     this.renderGraph();
     this.renderMoveList();
   },

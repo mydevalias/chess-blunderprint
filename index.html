@@ -256,6 +256,19 @@
         </div>
       </div>
 
+      <div id="strengthPanel" class="panel strength-panel hidden">
+        <div class="table-head trends-head">
+          <h3>How strong you played <small class="hint">(Maia-3, optional)</small></h3>
+          <div class="st-controls">
+            <select id="stCount"></select>
+            <button id="stRun" class="btn small primary">Estimate my strength</button>
+            <button id="stStop" class="btn small hidden">Stop</button>
+          </div>
+        </div>
+        <p id="stStatus" class="hint"></p>
+        <div id="stBody"></div>
+      </div>
+
       <div class="panel">
         <div class="table-head">
           <h3>Your 100 costliest moves <small id="maiaStatus" class="hint"></small></h3>
@@ -483,6 +496,7 @@
   <script src="maia.js"></script>
   <script src="puzzles.js"></script>
   <script src="stats.js"></script>
+  <script src="strength.js"></script>
   <script src="coach.js"></script>
   <script src="chat.js"></script>
   <script src="app.js"></script>

@@ -36,6 +36,15 @@ const Maia = {
   byMistake: new Map(),   // "gameUrl#color|ply" -> { b, p, t, elo }
   cache: new Map(),       // "fen|elo|oppo" -> prediction summary
   filling: false,
+  queue: Promise.resolve(),
+
+  // Runs model calls one at a time: the mistake difficulty, sparring and the strength
+  // estimate can all want the model at once.
+  exclusive(fn) {
+    const p = this.queue.then(fn);
+    this.queue = p.catch(() => {});
+    return p;
+  },
 
   setEnabled(on) {
     this.enabled = on;
@@ -73,7 +82,7 @@ const Maia = {
     const key = fen + '|' + elo + '|' + oppo;
     if (this.cache.has(key)) return this.cache.get(key);
     const model = await this.load();
-    const r = await model.predict({ fen, selfElo: elo, oppoElo: oppo });
+    const r = await this.exclusive(() => model.predict({ fen, selfElo: elo, oppoElo: oppo }));
     const moves = [...r.moves.entries()].sort((a, b) => b[1] - a[1]);
     const out = { moves: new Map(moves), top: moves.slice(0, 3) };
     this.cache.set(key, out);
@@ -87,7 +96,7 @@ const Maia = {
     const model = await this.load();
     const input = { fen, selfElo: elo, oppoElo: oppo, topK: 0 };
     if (priorFens && priorFens.length) input.priorFens = priorFens.slice(-8);
-    const r = await model.predict(input);
+    const r = await this.exclusive(() => model.predict(input));
     return r.moves;
   },
 
