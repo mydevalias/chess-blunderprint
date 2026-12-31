@@ -511,3 +511,24 @@ table.no-maia .col-found { display: none; }
   .chg-tag .w { display: none; }
   .cmp-table td, .cmp-table th { padding-left: 4px; padding-right: 4px; }
 }
+
+/* AI coach */
+.ai-modal { z-index: 40; }
+.ai-card { width: min(520px, 100%); display: grid; gap: 12px; }
+.ai-card h3 { margin-bottom: 0; }
+.ai-card p { margin: 0; font-size: 14px; line-height: 1.5; }
+.ai-actions { display: flex; gap: 8px; align-items: center; }
+.error-text { color: #ef8a86; font-size: 13.5px; min-height: 0; }
+.error-text:empty { display: none; }
+.ex-ai, .px-ai { margin-top: 12px; }
+.ai-btn { border-color: var(--accent); }
+.ai-note { margin-left: 8px; font-size: 12.5px; }
+.ai-box { border-left: 2px solid var(--accent); padding: 8px 12px; background: var(--panel-2); border-radius: 0 6px 6px 0; font-size: 14.5px; line-height: 1.55; }
+.ai-box p { margin: 0 0 8px; }
+.ai-box p:last-of-type { margin-bottom: 0; }
+.ai-box h4 { font-size: 14.5px; margin: 14px 0 6px; }
+.ai-box h4:first-child { margin-top: 0; }
+.ai-box ul, .ai-box ol { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 4px; }
+.ai-box.error { border-left-color: #ef8a86; color: #e8c4c2; }
+.ai-box.error .btn { margin-left: 8px; }
+.ai-meta { margin-top: 8px; font-size: 12px; color: var(--muted); }

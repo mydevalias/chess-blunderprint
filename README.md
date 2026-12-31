@@ -95,6 +95,17 @@ How it runs:
 - Ratings come from the PGN, clamped to 600–2600.
 - Maia-3 is by the University of Toronto CSSLab, and its code is AGPL-3.0.
 
+## AI coach (optional, Claude)
+
+Click **✦ AI coach** in the header and paste your own [Anthropic API key](https://platform.claude.com/settings/keys) to turn this on. Without a key nothing changes.
+
+- **Why? Explain in words:** in the game review (any inaccuracy, mistake, miss or blunder) and after each practice position. Claude writes 2–4 sentences on what went wrong, the point of the better move, and what to look for next time.
+- **Grounded in the engine:** Claude does not calculate. It gets what Stockfish and the pattern detector already found: the position and piece list, the move played, Stockfish's best line, the best reply to the move played, the material at the end of each line, the mistake pattern, and the Maia figure if that is on. It is told to use only those lines.
+- **Paid once:** each explanation is saved with the game in IndexedDB, so opening it again costs nothing. The model and the cost of each answer are shown under it.
+- **Models:** Claude Opus 5.6 (default), Sonnet 5.6, or Haiku 5.5 (cheapest). Opus 5.6 needs the default 30-day data retention on your Anthropic organization; with zero data retention, pick another model. On a safety decline the API retries on Anthropic's recommended fallback model (server-side fallbacks).
+- **Privacy:** the key is kept in this browser's local storage and sent only to `api.anthropic.com`, straight from the page (there is no server in between). The facts about the position you ask about are sent to Anthropic; nothing else is.
+- The [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) loads from esm.sh the first time you use it.
+
 ## How mistakes are found
 
 1. The first 6 plies (3 full moves) are skipped.
@@ -189,6 +200,7 @@ practice.js   exercises from your own mistakes; shared drag-and-drop board input
 puzzles.js    Puzzles tab: rating, themes, weak spots
 maia.js       optional human difficulty (Maia-3)
 stats.js      comparisons and trend charts (plain SVG)
+coach.js      optional AI explanations (Claude, your own API key)
 puzzles/      Lichess puzzles by rating band, plus index.json
 tools/        build-puzzles.js (makes puzzles/ from the Lichess CSV)
 worker.js     starts Stockfish in a Web Worker

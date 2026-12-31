@@ -454,6 +454,7 @@ const Review = {
           ${mk.situations.length ? '<div>' + mk.situations.map((s) => '<span class="sit">' + escapeHtml(SITUATIONS[s].label) + '</span>').join('') + '</div>' : ''}</div>`;
       }
       if (ply.bestUci) html += `<div class="ex-actions"><button class="btn small primary" id="rvRetry">Retry this move</button></div>`;
+      if (BAD_CLASSES.includes(ply.cls)) html += '<div id="rvAi" class="ex-ai"></div>';
     }
     const good = ['best', 'excellent', 'brilliant', 'great'].includes(ply.cls);
     if (!good && ply.bestPv && ply.bestPv.length && ply.cls !== 'book') {
@@ -469,6 +470,7 @@ const Review = {
     if (Maia.enabled && ply.cls !== 'book') this.fillHuman(ply, this.idx);
     const r = $('rvRetry');
     if (r) r.onclick = () => this.startRetry(this.idx - 1);
+    if ($('rvAi')) Coach.mountExplain($('rvAi'), this.rec, this.idx - 1);
   },
 
   // Maia: how often players at the mover's rating play the game move and the best move.

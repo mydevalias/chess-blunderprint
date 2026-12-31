@@ -371,12 +371,22 @@ const Practice = {
       if (c.hints >= 1) html += `<p class="px-hint">${this.hintText(1)}</p>`;
     } else {
       html += `<div class="px-learn">${this.lessonHtml()}</div>
+        <div id="pxAi" class="px-ai"></div>
         <div class="px-actions"><button class="btn primary" id="pxNext">${this.i + 1 < this.items.length ? 'Next position →' : 'See results'}</button>
         <button class="btn small" id="pxRetry">Try again</button>
         <button class="btn small" id="pxReview">Open in game review</button></div>`;
       if (c.history.length - 1 > c.startIdx) html += '<p class="hint px-keys">Use ◀ ▶ under the board (or the arrow keys) to replay the moves.</p>';
     }
     this.setPrompt(html);
+    if (c.done) this.mountAi();
+  },
+
+  // "Why?" explanation under the lesson; needs the stored game for the engine lines.
+  async mountAi() {
+    const c = this.cur;
+    const m = c.item.m;
+    const rec = await Store.get(m.gameUrl + '#' + m.color);
+    if (rec && rec.positions && this.cur === c) Coach.mountExplain($('pxAi'), rec, m.ply);
   },
 
   opponentOf(m) {

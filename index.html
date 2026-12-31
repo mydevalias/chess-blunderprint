@@ -18,6 +18,7 @@
         </div>
       </div>
       <nav class="top-links">
+        <a href="#" id="aiSettingsBtn" title="Explanations written by Claude, with your own API key">✦ AI coach</a>
         <a href="https://github.com/mydevalias/chess-blunderprint" target="_blank" rel="noopener">GitHub ↗</a>
       </nav>
     </div>
@@ -318,6 +319,30 @@
     </div>
   </div>
 
+  <!-- ============ AI settings ============ -->
+  <div id="aiSettings" class="modal ai-modal hidden" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+    <div class="modal-card ai-card">
+      <button class="modal-close" id="aiClose" aria-label="Close">×</button>
+      <h3 id="aiTitle">✦ AI coach</h3>
+      <p>Claude can explain your mistakes in plain words. It doesn't analyze the position itself: it gets the lines and numbers Stockfish already worked out and turns them into an explanation.</p>
+      <label class="field">
+        <span>Your Anthropic API key</span>
+        <input id="aiKey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="hint">Create one in the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>. API use is billed to your Console account, which is separate from a claude.ai subscription. An explanation costs a few cents or less, and each one is saved so it is never paid for twice.</p>
+      <label class="field">
+        <span>Model</span>
+        <select id="aiModel"></select>
+      </label>
+      <p class="hint">The key stays in this browser (local storage) and is sent only to api.anthropic.com. The positions and statistics you ask about are sent to Anthropic to write the text; nothing else is.</p>
+      <p id="aiMsg" class="error-text"></p>
+      <div class="ai-actions">
+        <button class="btn primary" id="aiSave">Save</button>
+        <button class="btn small hidden" id="aiForget">Forget key</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ Game review ============ -->
   <div id="review" class="review hidden" role="dialog" aria-modal="true">
     <div class="review-top">
@@ -443,6 +468,7 @@
   <script src="maia.js"></script>
   <script src="puzzles.js"></script>
   <script src="stats.js"></script>
+  <script src="coach.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

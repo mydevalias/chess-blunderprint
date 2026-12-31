@@ -1677,6 +1677,7 @@ function wire() {
   Practice.wire();
   Puzzles.wire();
   Stats.wire();
+  Coach.wire();
   $('leaks').addEventListener('click', (e) => {
     const pr = e.target.closest('[data-practice]');
     if (pr) { Practice.start(pr.dataset.practice); return; }
