@@ -47,6 +47,13 @@ Blunderprint downloads your recent Chess.com games, runs Stockfish on every one 
   - *Which move is better?*: your game move against Stockfish's.
 
   Answers are checked live by Stockfish, so any move that holds up is accepted. Positions that were already lost, and small slips where several moves were about equally good, are not turned into exercises. They are habits, covered by the advice cards. A leak card's *Practice this* button drills just that pattern.
+- **Play it out vs Maia:** start from the position before one of your mistakes and play the rest as a game against [Maia-3](#human-difficulty-optional-maia-3), which moves the way a human of a chosen rating does (your opponent's rating by default). Practice checks one move. This checks whether you can actually win the position, or hold it, against a human-like opponent.
+  - Choose *Play out vs Maia* next to *Start practice*, or press *Play it out vs Maia* after an exercise or on one of your mistakes in the game review.
+  - Maia's replies are drawn from its predicted move probabilities, leaving out moves under 2%. So every game is different, and Maia makes human mistakes.
+  - Stockfish grades each of your moves (?!, ?, ??), shows the eval, and gives a hint on request. You can take moves back.
+  - The game ends at checkmate or a draw. It also ends when Stockfish sees an edge of about +9 for 3 turns in a row (after at least 8 of your moves), after 60 moves, or when you stop. A forced mate is always played out.
+  - The goal depends on how the position stood: win it (you were winning), don't lose (about level), or hold it (you were worse, so a draw counts).
+  - The first game downloads Maia (about 23 MB, once). The *Human difficulty* option does not need to be on.
   Moving around: drag or click pieces. ◀ ▶ (or the arrow keys) step through the last few moves of the game before the exercise, the moves you played, and, once it is over, the full engine line. *Previous* / *Next* move between positions, which keep their state. Keys: `h` hint, `s` solution, `n` / `p` next / previous position, Enter to continue.
 - **Plain-language feedback:** a coach summary (how many serious mistakes per game, where you go wrong most, whether you convert won positions, how you play when short on time, and the top 3 things to work on). Every mistake is described in words, for example "you went from clearly better to losing", rather than only as a win-percentage number.
 - **Dashboard:**
@@ -206,6 +213,7 @@ app.js        Chess.com API, UCI wrapper, analysis, storage, dashboard, board
 insights.js   smart mistake patterns, situations, game-level signals, leak ranking
 review.js     move-by-move game review (eval bar, graph, classifications)
 practice.js   exercises from your own mistakes; shared drag-and-drop board input
+spar.js       play a mistake position out against Maia (runs on the practice board)
 puzzles.js    Puzzles tab: rating, themes, weak spots
 maia.js       optional human difficulty (Maia-3)
 stats.js      comparisons and trend charts (plain SVG)

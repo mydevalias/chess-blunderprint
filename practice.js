@@ -23,6 +23,7 @@ const EXERCISE_TYPES = {
   'safe-move':   { title: 'Find a safe move', tolerance: 7 },
   'find-good':   { title: 'Find a good move', tolerance: 6 },
   'choice':      { title: 'Which move is better?', tolerance: 0 },
+  'spar':        { title: 'Play it out vs Maia', tolerance: 0 },   // see spar.js
 };
 
 // Which exercises make sense for which pattern.
@@ -172,7 +173,8 @@ const Practice = {
   busy: false,
 
   // filter: '' (all), a pattern key, or 'situation:<key>'
-  start(filter) {
+  // mode: 'exercises' (default) or 'spar' (play each position out against Maia, spar.js)
+  start(filter, mode) {
     if (state.run) { showError('Wait for the analysis to finish (or stop it) before practicing.'); return; }
     const all = state.allMistakes || [];
     const matches = all.filter((m) => {
@@ -185,10 +187,12 @@ const Practice = {
     const size = Number($('pxCount').value) || 10;
     const sample = sampleMistakes(usable, size, filter ? 99 : 3);
     this.filter = filter;
+    this.mode = mode === 'spar' ? 'spar' : 'exercises';
     // Vary the exercise types: for each position, pick among the types that suit it,
     // preferring the ones used least so far in this session.
     const used = {};
     this.items = shuffle(sample).map((m) => {
+      if (this.mode === 'spar') return { m, type: 'spar' };
       const allowed = [...new Set(TYPES_FOR_PATTERN[m.pattern] || ['choice'])];
       const least = Math.min(...allowed.map((t) => used[t] || 0));
       const type = pick(allowed.filter((t) => (used[t] || 0) === least));
@@ -200,9 +204,9 @@ const Practice = {
     $('practice').classList.remove('hidden');
     document.body.classList.add('no-scroll');
     const label = !filter ? 'all your mistakes' : filter.startsWith('situation:') ? SITUATIONS[filter.slice(10)].label.toLowerCase() : PATTERNS[filter].label.toLowerCase();
-    $('pxTitle').textContent = 'Practice: ' + label;
+    $('pxTitle').textContent = (this.mode === 'spar' ? 'Play it out vs Maia: ' : 'Practice: ') + label;
     $('pxSub').textContent = this.items.length
-      ? `${this.items.length} positions from your games, chosen fresh this time` + (skipped ? ` · ${skipped} skipped (already lost, or several moves equally good)` : '')
+      ? `${this.items.length} positions from your games, chosen fresh this time` + (this.mode === 'spar' ? ', each played out as a game' : '') + (skipped ? ` · ${skipped} skipped (already lost, or several moves equally good)` : '')
       : 'Nothing to practice here yet.';
     if (!this.items.length) { this.renderEmpty(skipped); return; }
     this.loadEngineThen(() => this.show());
@@ -240,7 +244,11 @@ const Practice = {
     this.renderScore();
     this.drawBoard();
     this.renderPrompt();
-    if (!this.cur.done && this.cur.type !== 'choice' && !this.cur.bestNow) await this.refreshBest();
+    if (!this.cur.done && this.cur.type !== 'choice' && !this.cur.bestNow) {
+      const c = this.cur;
+      await this.refreshBest();
+      if (c.type === 'spar' && this.cur === c) this.renderPrompt();   // show the starting eval
+    }
   },
 
   async freshState(item) {
@@ -266,7 +274,7 @@ const Practice = {
     if (!history.length) history.push({ fen: startFen, uci: null, label: null, kind: 'game' });
     const startIdx = history.length - 1;
     history[startIdx].start = true;
-    return {
+    const st = {
       item, type, attempts: 0, hints: 0, done: false,
       fen: startFen,
       side: type === 'spot-threat' ? opp : color,       // who the user plays
@@ -281,6 +289,8 @@ const Practice = {
       startIdx,
       view: startIdx,
     };
+    if (type === 'spar') await this.sparInit(st);
+    return st;
   },
 
   live() { return this.cur && this.cur.view === this.cur.history.length - 1; },
@@ -340,6 +350,7 @@ const Practice = {
 
   renderPrompt(feedback) {
     const c = this.cur;
+    if (c.type === 'spar') { this.renderSpar(); return; }
     if (feedback === undefined) feedback = c.lastFb || '';
     else c.lastFb = feedback;   // kept, so the exercise looks the same when you come back to it
     const m = c.item.m;
@@ -374,6 +385,7 @@ const Practice = {
         <div id="pxAi" class="px-ai"></div>
         <div class="px-actions"><button class="btn primary" id="pxNext">${this.i + 1 < this.items.length ? 'Next position →' : 'See results'}</button>
         <button class="btn small" id="pxRetry">Try again</button>
+        <button class="btn small" id="pxSpar" title="Play this position out as a game against a human-like opponent">Play it out vs Maia</button>
         <button class="btn small" id="pxReview">Open in game review</button></div>`;
       if (c.history.length - 1 > c.startIdx) html += '<p class="hint px-keys">Use ◀ ▶ under the board (or the arrow keys) to replay the moves.</p>';
     }
@@ -424,6 +436,7 @@ const Practice = {
     on('pxSkip', () => { this.record('skipped'); this.next(); });
     on('pxNext', () => this.next());
     on('pxRetry', () => this.retry());
+    on('pxSpar', () => this.sparHere());
     on('pxReview', async () => {
       const m = this.cur.item.m;
       const rec = await Store.get(m.gameUrl + '#' + m.color);
@@ -434,6 +447,7 @@ const Practice = {
 
   hint() {
     const c = this.cur;
+    if (c.type === 'spar') { this.sparHint(); return; }
     if (c.done || c.hints >= 2) return;
     c.hints++;
     if (c.hints === 2) {
@@ -446,6 +460,7 @@ const Practice = {
 
   reveal() {
     const c = this.cur;
+    if (c.type === 'spar') return;
     const m = c.item.m;
     c.view = c.history.length - 1;
     let best, line;
@@ -510,6 +525,7 @@ const Practice = {
   },
 
   async tryMove(uci) {
+    if (this.cur.type === 'spar') { await this.sparMove(uci); return; }
     const c = this.cur;
     const m = c.item.m;
     const tol = EXERCISE_TYPES[c.type].tolerance;
@@ -667,11 +683,13 @@ const Practice = {
     $('pxTurn').textContent = '';
     this.setPrompt(`
       <div class="px-type">Session complete</div>
-      <p class="px-task">✓ solved first try = 1 point, ≈ with a hint or a retry = ½.</p>
+      <p class="px-task">${this.mode === 'spar'
+        ? '✓ won (or held a draw from a worse position) = 1 point, ≈ a draw or stopped while still OK = ½.'
+        : '✓ solved first try = 1 point, ≈ with a hint or a retry = ½.'}</p>
       <table class="class-table">${[...byPattern.entries()].map(([k, e]) => `<tr><td>${escapeHtml(PATTERNS[k].label)}</td><td class="n">${e.score}/${e.n}</td></tr>`).join('')}</table>
       ${weakest && weakest[1].score / weakest[1].n < 0.75 ? `<p class="px-hint">Your weakest here: <b>${escapeHtml(PATTERNS[weakest[0]].label)}</b>. ${escapeHtml(PATTERNS[weakest[0]].fix)}</p>` : ''}
       <div class="px-actions"><button class="btn primary" id="pxAgain">Practice again (new positions)</button><button class="btn small" id="pxDone">Close</button></div>`);
-    $('pxAgain').onclick = () => this.start(this.filter);
+    $('pxAgain').onclick = () => this.start(this.filter, this.mode);
     $('pxDone').onclick = () => this.close();
   },
 
@@ -689,7 +707,7 @@ const Practice = {
 
   wire() {
     $('pxClose').addEventListener('click', () => this.close());
-    $('practiceBtn').addEventListener('click', () => this.start($('pxFilter').value));
+    $('practiceBtn').addEventListener('click', () => this.start($('pxFilter').value, $('pxMode').value));
     attachBoardInput($('pxBoard'), this);
     $('pxPrevEx').addEventListener('click', () => this.go(-1));
     $('pxNextEx').addEventListener('click', () => this.go(1));

@@ -80,6 +80,17 @@ const Maia = {
     return out;
   },
 
+  // Every legal move's probability (UCI -> p), for a player rated `elo` against `oppo`.
+  // priorFens: earlier positions, oldest first (Maia uses up to 8 of them). No per-move WDL
+  // passes (topK 0), so this costs one forward pass.
+  async policy(fen, elo, oppo, priorFens) {
+    const model = await this.load();
+    const input = { fen, selfElo: elo, oppoElo: oppo, topK: 0 };
+    if (priorFens && priorFens.length) input.priorFens = priorFens.slice(-8);
+    const r = await model.predict(input);
+    return r.moves;
+  },
+
   // Probability of a UCI move, with or without a promotion letter.
   prob(pred, uci) {
     if (!pred || !uci) return null;

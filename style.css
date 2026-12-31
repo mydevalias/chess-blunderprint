@@ -567,3 +567,13 @@ table.no-maia .col-found { display: none; }
 .stats-chat { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
 .stats-chat h4 { font-size: 14.5px; margin: 0 0 10px; }
 .stats-chat .chat { display: grid; }
+
+/* ---------- Play it out vs Maia (spar.js) ---------- */
+.sp-elo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0; font-size: 14px; color: var(--muted); }
+.sp-elo select { width: auto; }
+.sp-eval { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 8px 0; font-size: 14.5px; }
+.sp-score { font-variant-numeric: tabular-nums; font-size: 17px; }
+.sp-maia { margin: 4px 0; }
+.sp-summary { margin: 8px 0; font-size: 14px; }
+.sp-summary ul { margin: 4px 0 0; padding-left: 18px; }
+.sp-summary li { margin: 2px 0; }

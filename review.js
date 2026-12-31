@@ -454,7 +454,9 @@ const Review = {
           <div class="ex-fix"><b>Next time:</b> ${escapeHtml(pat.fix)}</div>
           ${mk.situations.length ? '<div>' + mk.situations.map((s) => '<span class="sit">' + escapeHtml(SITUATIONS[s].label) + '</span>').join('') + '</div>' : ''}</div>`;
       }
-      if (ply.bestUci) html += `<div class="ex-actions"><button class="btn small primary" id="rvRetry">Retry this move</button></div>`;
+      const canSpar = mk && !practiceReason(mk);
+      if (ply.bestUci) html += `<div class="ex-actions"><button class="btn small primary" id="rvRetry">Retry this move</button>` +
+        (canSpar ? '<button class="btn small" id="rvSpar" title="Play this position out as a game against Maia, a human-like opponent">Play it out vs Maia</button>' : '') + '</div>';
       if (BAD_CLASSES.includes(ply.cls)) html += '<div id="rvAi" class="ex-ai"></div>';
     }
     const good = ['best', 'excellent', 'brilliant', 'great'].includes(ply.cls);
@@ -471,6 +473,11 @@ const Review = {
     if (Maia.enabled && ply.cls !== 'book') this.fillHuman(ply, this.idx);
     const r = $('rvRetry');
     if (r) r.onclick = () => this.startRetry(this.idx - 1);
+    const sp = $('rvSpar');
+    if (sp) {
+      const mk = this.smart.get(this.idx - 1);
+      sp.onclick = () => { this.close(); Practice.sparFrom(mk); };
+    }
     if ($('rvAi')) Coach.mountExplain($('rvAi'), this.rec, this.idx - 1);
   },
 
